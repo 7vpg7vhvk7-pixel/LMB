@@ -1,0 +1,5 @@
+out/
+voice/*.mp3
+voice/*.wav
+audio/*.wav
+scene/node_modules/
