@@ -266,42 +266,44 @@ const CARDEFS=`<defs>
 <linearGradient id="hlBeam" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#fff" stop-opacity=".55"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
 <filter id="cg" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="5" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
 </defs>`;
-const RR_BODY='M48,350 L40,338 C34,310 32,270 36,240 C38,214 44,198 52,188 L66,146 C76,134 92,130 110,129 L560,121 C590,120 606,124 620,133 L712,192 C760,196 860,200 925,206 C950,209 966,216 972,228 C978,248 980,280 977,318 C976,334 970,346 958,352 L872,352 A78,78 0 0,0 718,352 L303,352 A78,78 0 0,0 147,352 Z';
-const RR_GLASS='M104,200 L116,152 C120,141 128,138 140,138 L568,130 C590,130 602,136 612,145 L690,196 Z';
-function rrWheel(cx,cy,ang){cy=327;let sp='';for(let k=0;k<5;k++){const a=ang+k*72;sp+=`<g transform="rotate(${a.toFixed(1)})"><path d="M-7,-14 L-11,-46 L-2,-48 L2,-14 Z" fill="#B9C0C7"/><path d="M3,-14 L5,-48 L13,-46 L8,-14 Z" fill="#8F959C"/></g>`}
- return `<g transform="translate(${cx},${cy}) scale(1.12)"><circle r="68" fill="#0A0A0B"/><circle r="66" fill="none" stroke="#222" stroke-width="5"/><circle r="52" fill="#15171A"/>
- <path d="M-30,-36 A46,46 0 0,1 30,-36" stroke="${RED}" stroke-width="14" fill="none"/><circle r="50" fill="none" stroke="url(#rrRim)" stroke-width="4"/>${sp}<circle r="13" fill="#2A2D31" stroke="#9AA0A6" stroke-width="2"/></g>`}
-// o: wheel — угол колёс, lights 0..1, xray 0..1 (прозрачный кузов + схема наддува), bp — дорисовка контура 0..1
+// Пропорции по габаритам Range Rover 5-го поколения: длина 5052, база 2997, высота 1870, колёса ~800 мм (1000 ед. = 5052 мм)
+const RR_BODY='M24,330 L14,318 C10,300 9,270 10,240 L12,170 C13,140 16,110 22,84 L34,58 C38,50 46,46 58,45 L330,32 L630,33 C650,34 662,38 672,46 L768,160 C800,165 880,172 948,180 C972,183 988,192 994,210 C999,232 1001,262 1000,292 C999,318 994,334 984,342 L904,344 C904,300 868,250 812,250 C756,250 720,300 720,344 L311,344 C311,300 275,250 219,250 C163,250 127,300 127,342 Z';
+const RR_GLASS='M66,160 L82,72 C85,60 92,56 104,55 L628,43 C642,43 652,48 660,56 L748,158 Z';
+function rrWheel(cx,cy,ang){let sp='';for(let k=0;k<10;k++){const a=ang+k*36;sp+=`<g transform="rotate(${a.toFixed(1)})"><path d="M-4,-17 L-6,-56 L2,-57 L4,-17 Z" fill="${k%2?'#9AA0A6':'#D5DAE0'}"/></g>`}
+ return `<g transform="translate(${cx},${cy})"><circle r="79" fill="#08090A"/><circle r="77" fill="none" stroke="#1E2023" stroke-width="4"/><circle r="74" fill="none" stroke="#2A2D31" stroke-width="2" stroke-dasharray="3 6"/>
+ <circle r="62" fill="#111316"/><circle r="47" fill="#26292D"/>${Array.from({length:12},(_,k)=>`<circle cx="${Math.cos(k*.5236)*38}" cy="${Math.sin(k*.5236)*38}" r="3" fill="#1A1C1F"/>`).join('')}
+ <path d="M-40,-30 A50,50 0 0,1 22,-46 L18,-36 A40,40 0 0,0 -32,-23 Z" fill="${RED}"/>
+ <circle r="60" fill="none" stroke="url(#rrRim)" stroke-width="4"/>${sp}<circle r="17" fill="#2A2D31" stroke="#9AA0A6" stroke-width="2.5"/><circle r="5" fill="#9AA0A6"/></g>`}
 function rrCar(o,t){const lt=o.lights??1,xr=o.xray||0,bp=o.bp??1,wa=o.wheel||0;let s='';
- if(lt>0)s+=`<path d="M968,224 L1500,150 L1500,330 L970,236 Z" fill="url(#hlBeam)" opacity="${.35*lt}"/>`;
- s+=`<ellipse cx="510" cy="406" rx="470" ry="14" fill="#000" opacity=".7"/>`;
- s+=`<g transform="translate(0,403) scale(1,1.3) translate(0,-403)">`;
+ if(lt>0)s+=`<path d="M992,200 L1560,120 L1560,320 L996,214 Z" fill="url(#hlBeam)" opacity="${.35*lt}"/>`;
+ s+=`<ellipse cx="510" cy="402" rx="480" ry="13" fill="#000" opacity=".75"/>`;
  s+=`<path d="${RR_BODY}" fill="url(#rrBody)" opacity="${1-.78*xr}"/>`;
+ // отражение горизонта на боковине
+ s+=`<path d="M20,205 C300,200 700,198 996,215 L996,236 C700,220 300,222 18,228 Z" fill="#fff" opacity="${.07*(1-xr)}"/>`;
  s+=`<path d="${RR_GLASS}" fill="url(#rrGlass)" opacity="${1-.7*xr}"/>`;
- // детали кузова
- s+=`<g opacity="${1-.6*xr}" stroke-linecap="round">
-  <path d="M104,200 L690,197" stroke="#9AA0A6" stroke-width="2.5" opacity=".8"/>
-  <path d="M255,136 L250,199 M448,133 L452,198" stroke="#05060A" stroke-width="9"/>
-  <path d="M250,200 L246,346 M452,199 L452,350 M688,198 C700,240 706,290 706,330" stroke="#000" stroke-width="2.5" opacity=".7" fill="none"/>
-  <path d="M120,214 C300,212 600,210 900,216" stroke="#fff" stroke-width="2" opacity=".18" fill="none"/>
-  <path d="M150,300 C350,296 600,294 715,296" stroke="#fff" stroke-width="1.5" opacity=".12" fill="none"/>
-  <path d="M303,340 L718,340 L718,352 L303,352 Z" fill="#060607"/>
-  <rect x="300" y="226" width="44" height="6" rx="3" fill="#5B6168"/><rect x="502" y="224" width="44" height="6" rx="3" fill="#5B6168"/>
-  <path d="M738,240 L800,234 M742,248 L802,242 M746,256 L804,250" stroke="#000" stroke-width="3" opacity=".9"/>
-  <path d="M628,170 L668,167 L674,185 L640,190 Z" fill="#0C0D0F" stroke="#3A3E44" stroke-width="1.5"/>
-  <path d="M60,146 L112,128" stroke="#0C0D0F" stroke-width="6"/>
+ s+=`<g opacity="${1-.6*xr}" stroke-linecap="round" fill="none">
+  <path d="M60,162 L750,160" stroke="#B9C0C7" stroke-width="2.2" opacity=".75"/>
+  <path d="M258,50 L262,162 M455,46 L460,161" stroke="#030405" stroke-width="10"/>
+  <path d="M14,168 C40,150 52,90 66,62" stroke="#030405" stroke-width="16"/>
+  <path d="M780,184 C850,186 930,190 990,197" stroke="#000" stroke-width="2.5" opacity=".8"/>
+  <path d="M262,163 L262,300 C262,322 270,336 286,344 M460,162 L462,344 M700,162 C712,200 716,250 712,300 C710,322 716,336 724,344" stroke="#000" stroke-width="2.5" opacity=".75"/>
+  <path d="M40,286 C300,282 650,280 990,286" stroke="#fff" stroke-width="1.5" opacity=".1"/>
+  <path d="M311,326 L720,326 L720,344 L311,344 Z" fill="#050506"/>
+  <path d="M127,342 C127,300 163,250 219,250 C275,250 311,300 311,342 M720,344 C720,300 756,250 812,250 C868,250 904,300 904,344" stroke="#050506" stroke-width="7"/>
+  <rect x="316" y="192" width="46" height="6" rx="3" fill="#4A4F56" stroke="none"/><rect x="530" y="190" width="46" height="6" rx="3" fill="#4A4F56" stroke="none"/>
+  <path d="M736,200 L742,262" stroke="#9AA0A6" stroke-width="3" opacity=".6"/>
+  <path d="M694,132 L736,128 L742,150 L708,154 Z" fill="#0C0D0F" stroke="#3A3E44" stroke-width="1.5"/>
  </g>`;
- // фары
- s+=`<path d="M900,214 L968,224 L970,236 L905,230 Z" fill="#0A0C10" stroke="#3A3E44" stroke-width="1.5"/><path d="M906,219 L966,227" stroke="#fff" stroke-width="${3+2*lt}" opacity="${.25+.75*lt}" filter="url(#cg)"/>`;
- s+=`<path d="M38,208 L62,200 L60,232 L37,238 Z" fill="${RED}" opacity="${.5+.5*lt}" filter="url(#cg)"/>`;
- s+=`<path d="M960,300 L975,300 M955,312 L975,312" stroke="#3A3E44" stroke-width="4"/>`;
- // контур (неоновый, рисуется по bp)
- s+=`<path d="${RR_BODY}" fill="none" stroke="#fff" stroke-width="2.2" opacity="${.22+.55*xr}" pathLength="1" stroke-dasharray="${bp} 1" ${xr>0?'filter="url(#cg)"':''}/>`;
- if(xr>0)s+=`<path d="${RR_GLASS}" fill="none" stroke="#fff" stroke-width="1.6" opacity="${.5*xr}"/>`;
- s+=`</g>`;
- s+=rrWheel(225,335,wa)+rrWheel(795,335,wa);
- if(xr>0)s+=`<g transform="translate(722,206) scale(.29)" opacity="${xr}">${turbo({flow:o.flow??1,crack:o.crack||0,leak:o.leak||0},t,true)}</g>`;
+ // фары: тонкая полоса + DRL; задний вертикальный фонарь
+ s+=`<path d="M934,190 L994,200 L996,212 L938,204 Z" fill="#090B0E" stroke="#3A3E44" stroke-width="1.5"/><path d="M940,195 L992,204" stroke="#fff" stroke-width="${2.5+2*lt}" opacity="${.25+.75*lt}" filter="url(#cg)"/>
+  <path d="M968,300 L996,300 M960,314 L994,314 M954,328 L990,328" stroke="#2A2D31" stroke-width="5"/>`;
+ s+=`<path d="M12,96 L22,74 L24,250 L12,254 Z" fill="${RED}" opacity="${.45+.55*lt}" filter="url(#cg)"/>`;
+ s+=`<path d="${RR_BODY}" fill="none" stroke="#fff" stroke-width="2" opacity="${.2+.55*xr}" pathLength="1" stroke-dasharray="${bp} 1" ${xr>0?'filter="url(#cg)"':''}/>`;
+ if(xr>0)s+=`<path d="${RR_GLASS}" fill="none" stroke="#fff" stroke-width="1.5" opacity="${.5*xr}"/>`;
+ s+=rrWheel(219,321,wa)+rrWheel(812,321,wa);
+ if(xr>0)s+=`<g transform="translate(756,168) scale(.27)" opacity="${xr}">${turbo({flow:o.flow??1,crack:o.crack||0,leak:o.leak||0},t,true)}</g>`;
  return s}
+
 const CARV=(x,y,s,o,t,extra='')=>`<svg class="L" width="1080" height="1920">${DEFS}${CARDEFS}${extra}<g transform="translate(${x},${y}) scale(${s})">${rrCar(o,t)}</g></svg>`;
 function road(t,speed,y0=1335){let s=`<line x1="0" x2="1080" y1="${y0}" y2="${y0}" stroke="rgba(255,255,255,.25)" stroke-width="3"/>`;
  for(let k=0;k<8;k++){const x=1080-fr(k/8+t*speed*.35)*1400;s+=`<rect x="${x}" y="${y0+26}" width="90" height="6" fill="rgba(255,255,255,.35)"/>`}
@@ -311,33 +313,49 @@ function road(t,speed,y0=1335){let s=`<line x1="0" x2="1080" y1="${y0}" y2="${y0
 // ===================== СХЕМА ТУРБОНАДДУВА (локальные координаты ~0..900 × 0..700) =====================
 const TP={inlet:[[650,170],[690,200],[690,420],[650,470]],hot:[[690,560],[770,560],[790,540]],cool:[[800,200],[790,160],[610,150],[500,170],[480,220]]};
 const CRACK=[600,152];
-function turbo(o,t,mini){const fl=o.flow??1,cr=o.crack||0,lk=o.leak||0,heat=o.heat||0;let s='';
- // двигатель
- s+=`<rect x="110" y="250" width="370" height="350" rx="26" fill="#2C2F34" stroke="#6B7178" stroke-width="4"/>${[0,1,2,3].map(k=>`<rect x="${150+k*80}" y="300" width="56" height="190" rx="10" fill="#1B1D20" stroke="#4A4F56" stroke-width="3"/>`).join('')}
-  <rect x="120" y="190" width="340" height="62" rx="18" fill="#3A3E44" stroke="#6B7178" stroke-width="3"/><circle cx="480" cy="225" r="26" fill="#1B1D20" stroke="#9AA0A6" stroke-width="4"/><line x1="462" y1="225" x2="498" y2="225" stroke="#9AA0A6" stroke-width="4" transform="rotate(${30+20*Math.sin(t*3)} 480 225)"/>`;
+const TURDEFS=`<defs>
+<linearGradient id="alu" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#E3E7EB"/><stop offset=".45" stop-color="#9AA0A6"/><stop offset="1" stop-color="#5B6168"/></linearGradient>
+<linearGradient id="castIron" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#6B5248"/><stop offset="1" stop-color="#2E211C"/></linearGradient>
+<linearGradient id="engCov" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2E3237"/><stop offset="1" stop-color="#15171A"/></linearGradient>
+</defs>`;
+function hose(p,col,w,cr){const st=pstr(p);return `<polyline points="${st}" fill="none" stroke="#050506" stroke-width="${w+10}" stroke-linejoin="round" stroke-linecap="round"/>
+ <polyline points="${st}" fill="none" stroke="${col}" stroke-width="${w}" stroke-linejoin="round" stroke-linecap="round"/>
+ <polyline points="${st}" fill="none" stroke="${mix(col,'#000000',.45)}" stroke-width="${w*.35}" stroke-linejoin="round" stroke-linecap="round" transform="translate(0,${w*.22})" opacity=".8"/>
+ <polyline points="${st}" fill="none" stroke="#fff" stroke-width="${w*.12}" stroke-linejoin="round" stroke-linecap="round" transform="translate(0,${-w*.25})" opacity="${.22*(1-(cr||0)*.7)}"/>`}
+function hclamp(x,y,ang,w){return `<g transform="translate(${x},${y}) rotate(${ang})"><rect x="-6" y="${-w/2-6}" width="12" height="${w+12}" rx="3" fill="url(#alu)" stroke="#3A3E44" stroke-width="1.5"/><rect x="-9" y="${-w/2-14}" width="18" height="12" rx="2" fill="#C9CED4" stroke="#3A3E44" stroke-width="1.5"/></g>`}
+function turbo(o,t,mini){const fl=o.flow??1,cr=o.crack||0,lk=o.leak||0,heat=o.heat||0;let s=TURDEFS;
+ // двигатель: блок с крышкой, катушки, впускной коллектор
+ s+=`<rect x="110" y="270" width="370" height="330" rx="22" fill="#33373C" stroke="#6B7178" stroke-width="4"/>${Array.from({length:8},(_,k)=>`<rect x="${122}" y="${300+k*36}" width="346" height="6" rx="3" fill="#2A2D31"/>`).join('')}
+  <path d="M100,270 L490,270 L470,215 Q465,205 450,205 L140,205 Q125,205 120,215 Z" fill="url(#engCov)" stroke="#5B6168" stroke-width="3"/>
+  ${[0,1,2,3].map(k=>`<rect x="${158+k*76}" y="182" width="36" height="34" rx="6" fill="#1B1D20" stroke="#4A4F56" stroke-width="2"/><circle cx="${176+k*76}" cy="182" r="7" fill="#C9CED4"/>`).join('')}
+  ${[0,1,2,3].map(k=>`<path d="M${170+k*76},270 C${170+k*76},300 ${200+k*60},330 ${250+k*40},345" stroke="#24272B" stroke-width="20" fill="none" opacity=".0"/>`).join('')}
+  <g transform="translate(480,228)"><circle r="32" fill="url(#alu)" stroke="#3A3E44" stroke-width="3"/><circle r="22" fill="#14161A"/><line x1="-20" y1="0" x2="20" y2="0" stroke="#C9CED4" stroke-width="4" transform="rotate(${30+20*Math.sin(t*3)})"/>${[0,1,2,3].map(k=>`<circle cx="${Math.cos(k*1.57+.78)*27}" cy="${Math.sin(k*1.57+.78)*27}" r="3" fill="#3A3E44"/>`).join('')}</g>`;
  // воздушный фильтр
- s+=`<rect x="590" y="110" width="120" height="70" rx="14" fill="#1E2023" stroke="#6B7178" stroke-width="3"/>${[0,1,2,3,4].map(k=>`<line x1="${606+k*22}" x2="${606+k*22}" y1="122" y2="168" stroke="#4A4F56" stroke-width="3"/>`).join('')}`;
- // интеркулер
- s+=`<rect x="770" y="170" width="70" height="400" rx="12" fill="#2C2F34" stroke="#9AA0A6" stroke-width="3"/>${Array.from({length:18},(_,k)=>`<line x1="776" x2="834" y1="${186+k*21}" y2="${186+k*21}" stroke="#5B6168" stroke-width="2"/>`).join('')}`;
+ s+=`<rect x="584" y="104" width="132" height="80" rx="16" fill="#1E2023" stroke="#5B6168" stroke-width="3"/><rect x="596" y="116" width="108" height="56" rx="8" fill="#2A2D31"/>${[0,1,2,3,4,5].map(k=>`<line x1="${604+k*18}" x2="${604+k*18}" y1="122" y2="166" stroke="#3A3E44" stroke-width="3"/>`).join('')}`;
+ // интеркулер: баки + соты
+ s+=`<rect x="776" y="186" width="58" height="368" fill="#3A3E44"/>${Array.from({length:36},(_,k)=>`<line x1="778" x2="832" y1="${190+k*10}" y2="${190+k*10}" stroke="#5B6168" stroke-width="2"/>`).join('')}${Array.from({length:6},(_,k)=>`<line x1="${784+k*9}" x2="${784+k*9}" y1="188" y2="552" stroke="#2A2D31" stroke-width="1"/>`).join('')}
+  <rect x="768" y="160" width="74" height="34" rx="10" fill="url(#alu)" stroke="#3A3E44" stroke-width="2"/><rect x="768" y="548" width="74" height="34" rx="10" fill="url(#alu)" stroke="#3A3E44" stroke-width="2"/>`;
  // патрубки
- const pipe=(p,col,w=34)=>`<polyline points="${pstr(p)}" fill="none" stroke="#0E0F11" stroke-width="${w+8}" stroke-linejoin="round" stroke-linecap="round"/><polyline points="${pstr(p)}" fill="none" stroke="${col}" stroke-width="${w}" stroke-linejoin="round" stroke-linecap="round"/><polyline points="${pstr(p)}" fill="none" stroke="#fff" stroke-width="3" opacity=".12" stroke-linejoin="round" transform="translate(0,-8)"/>`;
- s+=pipe(TP.inlet,'#25282C')+pipe(TP.hot,mix('#2C2F34','#A8481E',.6+.4*heat))+pipe(TP.cool,mix('#25282C','#6A5848',cr*.6));
- // турбина (улитка)
- s+=`<g transform="translate(640,520)"><path d="M0,-92 A92,92 0 1,1 -92,0 L-40,0 A40,40 0 1,0 0,-40 Z" fill="#5B6168" stroke="#C9CED4" stroke-width="4"/><circle r="40" fill="#2A2D31" stroke="#9AA0A6" stroke-width="3"/>
-  <g transform="rotate(${(t*720*fl)%360})">${Array.from({length:8},(_,k)=>`<path d="M0,0 L32,-8 L30,8 Z" fill="#C9CED4" transform="rotate(${k*45})"/>`).join('')}</g><circle r="7" fill="#fff"/></g>
-  <rect x="520" y="560" width="70" height="90" rx="12" fill="#4A2A1E" stroke="#A8481E" stroke-width="3" opacity="${.6+.4*heat}"/>`;
+ s+=hose(TP.inlet,'#2A2D31',34)+hose(TP.hot,mix('#3A3E44','#B0501E',.55+.45*heat),34)+hose(TP.cool,mix('#26292D','#6E5B4B',cr*.7),36,cr);
+ s+=hclamp(690,214,0,34)+hclamp(675,450,45,34)+hclamp(712,560,90,34)+hclamp(770,560,90,34)+hclamp(795,190,10,36)+hclamp(500,172,-30,36);
+ // турбина: горячая улитка (чугун) + холодная (алюминий)
+ s+=`<g transform="translate(560,600)"><path d="M0,-50 A50,50 0 1,1 -50,0 L-24,0 A24,24 0 1,0 0,-24 Z" fill="url(#castIron)" stroke="#8A5A3A" stroke-width="3" opacity="${.85+.15*heat}"/><rect x="-28" y="30" width="56" height="44" rx="8" fill="url(#castIron)"/></g>
+  <rect x="566" y="560" width="40" height="22" fill="#5B6168"/>
+  <g transform="translate(640,520)"><path d="M0,-96 A96,96 0 1,1 -96,0 L-42,0 A42,42 0 1,0 0,-42 Z" fill="url(#alu)" stroke="#3A3E44" stroke-width="3"/>
+   <path d="M0,-96 L40,-96 L40,-60 L0,-60" fill="url(#alu)" stroke="#3A3E44" stroke-width="2"/>${Array.from({length:6},(_,k)=>`<circle cx="${Math.cos(k*1.047)*72}" cy="${Math.sin(k*1.047)*72}" r="5" fill="#3A3E44"/>`).join('')}
+   <circle r="44" fill="#14161A" stroke="#9AA0A6" stroke-width="3"/><g transform="rotate(${(t*720*fl)%360})">${Array.from({length:10},(_,k)=>`<path d="M4,-4 C14,-14 26,-24 36,-20 L30,-6 C22,-8 12,-2 6,4 Z" fill="#D5DAE0" transform="rotate(${k*36})"/>`).join('')}</g><circle r="8" fill="#fff"/></g>`;
  // трещина
- if(cr>0){const [x,y]=CRACK;s+=`<path d="M${x-26},${y-14} L${x-10},${y+2} L${x-2},${y-10} L${x+10},${y+8} L${x+24},${y-6}" stroke="${RED}" stroke-width="${5+3*cr}" fill="none" opacity="${cr}" filter="url(#eg)"/><circle cx="${x}" cy="${y}" r="${30+8*Math.sin(t*8)}" fill="${RED}" opacity="${.25*cr}" filter="url(#eb20)"/>`}
+ if(cr>0){const [x,y]=CRACK;s+=`<path d="M${x-28},${y-12} L${x-12},${y+3} L${x-3},${y-9} L${x+9},${y+9} L${x+26},${y-5}" stroke="#120C0A" stroke-width="${6+4*cr}" fill="none" opacity="${cr}"/><path d="M${x-28},${y-12} L${x-12},${y+3} L${x-3},${y-9} L${x+9},${y+9} L${x+26},${y-5}" stroke="${RED}" stroke-width="${2+2*cr}" fill="none" opacity="${cr}" filter="url(#eg)"/><circle cx="${x}" cy="${y}" r="${30+8*Math.sin(t*8)}" fill="${RED}" opacity="${.22*cr}" filter="url(#eb20)"/>`}
  // поток воздуха
  const seg=[[TP.inlet,0,.3],[TP.hot,.3,.45],[[[805,550],[805,190]],.45,.65],[TP.cool,.65,1]];const N=mini?26:60;
  for(let k=0;k<N;k++){const f=fr(H(k+1)+t*.42);const sg=seg.find(q=>f>=q[1]&&f<q[2])||seg[0],lf=(f-sg[1])/(sg[2]-sg[1]);const q=ppart(sg[0],lf),p=q[q.length-1];
   const after=sg===seg[3]&&lf>.15;if(after&&H(k+5)<lk*.75)continue;const hot=sg===seg[1];
-  s+=`<circle cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="${mini?9:7}" fill="${hot?'#FFB37A':'#BFF1FF'}" opacity="${(.5+.4*H(k+3))*fl}" filter="url(#eg)"/>`}
- // утечка воздуха через трещину
+  s+=`<circle cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="${mini?9:6}" fill="${hot?'#FFB37A':'#BFF1FF'}" opacity="${(.5+.4*H(k+3))*fl}" filter="url(#eg)"/>`}
  if(lk>0){const [x,y]=CRACK;for(let k=0;k<14;k++){const f=fr(H(k+20)+t*1.6),a=-1.9+(H(k+30)-.5)*1.1,d=20+f*190;
   s+=`<circle cx="${(x+Math.cos(a)*d).toFixed(1)}" cy="${(y+Math.sin(a)*d).toFixed(1)}" r="${8+f*26}" fill="#E8F7FF" opacity="${(1-f)*.55*lk}" filter="url(#eg)"/>`}
   s+=`<path d="M${x},${y} l-40,-150 M${x},${y} l10,-160 M${x},${y} l55,-140" stroke="#fff" stroke-width="3" opacity="${.35*lk}" stroke-dasharray="10 12" stroke-dashoffset="${-t*90}"/>`}
  return s}
+
 const TV=(x,y,s,o,t,extra='')=>`<svg class="L" width="1080" height="1920">${DEFS}${EDEFS}${CARDEFS}${extra}<g transform="translate(${x},${y}) scale(${s})">${turbo(o,t)}</g></svg>`;
 const TPT=(x,y,s,lx,ly)=>[x+lx*s,y+ly*s];
 function tag2(pt,sx,sy2,label,p,col=RED){return callTag(VIEW(540,0,1,0),pt[0],pt[1],sx,sy2,label,p,col)}
@@ -365,7 +383,7 @@ S[1]=(t,d)=>{const gw=WT(1,'педал',4.0),jw=WT(1,'рывк',5.2),rw=WT(1,'р
 
 // ---------- 2: рентген — система турбонаддува ----------
 S[2]=(t,d)=>{const nw=WT(2,'нарушен',2.2),tw=WT(2,'турбонад',3.6),xr=eo(P(t,.1,1.2)),zm=eio(P(t,1.6,3.0));
- const cx=lerp(45,-2265,zm),cy=lerp(930,60,zm),cs=lerp(.99,3.3,zm);
+ const cx=lerp(45,-2330,zm),cy=lerp(930,230,zm),cs=lerp(.99,3.3,zm);
  return `<svg class="L" width="1080" height="1920">${DEFS}${road(t,.3)}</svg>
  ${CARV(cx,cy,cs,{wheel:t*40,lights:1,xray:xr,crack:P(t,nw,nw+.4),leak:P(t,nw+.2,nw+.8)},t)}
  ${CHIP('<em>●</em> ТУРБИНА · ИНТЕРКУЛЕР · ПАТРУБКИ','',t,tw-.1,'left:60px;top:1470px')}
