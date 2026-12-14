@@ -1,5 +1,5 @@
-"""Звук для ролика RR Motors «Турбонаддув Range Rover»: музыка, мотор с рывками, свист турбины,
-шипение утечки воздуха, сигнал ошибки, дым-тест, финальный разгон. Голос — основной, остальное приглушается.
+"""Звук для ролика RR Motors «Турбонаддув Range Rover»: музыка, переходы, акценты надписей,
+сигнал ошибки, щелчки при замене (без звуков мотора). Голос — основной, остальное приглушается.
 Использование: python3 make_audio.py <папка rr-turbo> <выход.wav>"""
 import json, re, sys, wave
 import numpy as np
@@ -72,26 +72,19 @@ def rpm1(t):
     x = t / d1; r = 1.2 + 3.0 * np.clip(x * 1.4, 0, 1)
     j = np.where(t > jw - S(1) - .3, .9 * np.abs(np.sin((t - (jw - S(1))) * 7)) * (np.sin((t - (jw - S(1))) * 3.5) > 0), 0)
     return r - j
-add(fades(engine_tone(rpm1, d1)), S(1), .16)
-add(fades(turbo_whistle(lambda t: .25 + .2 * np.clip(t / d1, 0, 1), d1)), S(1), .04)
 # сцены 2–4: утечка воздуха — шипение, ослабевший свист
 lw = WT(2, 'нарушен', 2.2); dL = S(5) - lw
-hiss = highpass(noise(dL), 2800) * (.6 + .4 * np.sin(2 * np.pi * 5 * tt(dL))); add(fades(hiss, .4, .6), lw, .05)
-add(fades(turbo_whistle(lambda t: .35 + .1 * np.sin(t * 2), S(5) - S(2))), S(2), .03)
-vw = WT(4, 'выход', 1.2); add(fades(highpass(noise(2.0), 2000), .1, .8), vw, .09, .3)          # выброс воздуха
+vw = WT(4, 'выход', 1.2)
 # сцена 5: сигнал ошибки
 ow = WT(5, 'ошибк', 5.6)
 def beep(f=1800): t = tt(.16); return np.sin(2 * np.pi * f * t) * np.minimum(1, t / .005) * np.minimum(1, (.16 - t) / .02)
 for k in range(3): add(beep(), ow + k * .28, .12)
 # сцена 6: дым-тест (компрессор + шипение), замена — металлические щелчки
 cw = WT(6, 'провер', 1.2); zw = WT(6, 'замен', 5.0)
-add(fades(lowpass(noise(zw - cw), 900) * .6 + highpass(noise(zw - cw), 3000) * .3, .3, .4), cw, .06)
 def clank(f=420): t = tt(.6); return sum(np.sin(2 * np.pi * f * k * 1.37 * t) / k for k in range(1, 6)) * np.exp(-t * 9) + highpass(noise(.6), 2000) * np.exp(-t * 40) * .5
 for k in range(4): add(clank(400 + k * 70), zw + .2 + k * .22, .13, (-1) ** k * .4)
 # сцена 7: уверенный разгон + свист турбины
 d7 = SC[7][1] - SC[7][0]
-add(fades(engine_tone(lambda t: 1.3 + 4.5 * np.clip(t / (d7 * .7), 0, 1) ** .7, d7), .2, .6), S(7), .17)
-add(fades(turbo_whistle(lambda t: .3 + .7 * np.clip(t / (d7 * .7), 0, 1), d7), .2, .6), S(7), .06)
 
 # ===== переходы, акценты =====
 def whoosh(d=.55):

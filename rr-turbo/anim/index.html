@@ -311,54 +311,58 @@ function road(t,speed,y0=1335){let s=`<line x1="0" x2="1080" y1="${y0}" y2="${y0
  return s}
 
 // ===================== СХЕМА ТУРБОНАДДУВА (локальные координаты ~0..900 × 0..700) =====================
-const TP={inlet:[[650,170],[690,200],[690,420],[650,470]],hot:[[690,560],[770,560],[790,540]],cool:[[800,200],[790,160],[610,150],[500,170],[480,220]]};
-const CRACK=[600,152];
+// ===================== СХЕМА НАДДУВА (все узлы подписаны; локальные координаты 0..900 × 0..700) =====================
+const TP={a:[[140,192],[140,330],[392,330],[392,418]],b:[[470,500],[700,500],[700,572],[790,572]],ic:[[835,560],[835,170]],c:[[835,152],[835,74],[400,74],[400,150],[452,150]],m:[[470,150],[740,150]]};
+const CRACK=[620,74];
+const SEG=[[TP.a,0,.22],[[[392,418],[392,500],[470,500]],.22,.28],[TP.b,.28,.45],[TP.ic,.45,.6],[TP.c,.6,.88],[TP.m,.88,1]];
 const TURDEFS=`<defs>
 <linearGradient id="alu" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#E3E7EB"/><stop offset=".45" stop-color="#9AA0A6"/><stop offset="1" stop-color="#5B6168"/></linearGradient>
-<linearGradient id="castIron" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#6B5248"/><stop offset="1" stop-color="#2E211C"/></linearGradient>
-<linearGradient id="engCov" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2E3237"/><stop offset="1" stop-color="#15171A"/></linearGradient>
+<linearGradient id="hotS" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#8A8F96"/><stop offset="1" stop-color="#3A3E44"/></linearGradient>
+<linearGradient id="plast" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2E3237"/><stop offset="1" stop-color="#16181B"/></linearGradient>
 </defs>`;
 function hose(p,col,w,cr){const st=pstr(p);return `<polyline points="${st}" fill="none" stroke="#050506" stroke-width="${w+10}" stroke-linejoin="round" stroke-linecap="round"/>
  <polyline points="${st}" fill="none" stroke="${col}" stroke-width="${w}" stroke-linejoin="round" stroke-linecap="round"/>
  <polyline points="${st}" fill="none" stroke="${mix(col,'#000000',.45)}" stroke-width="${w*.35}" stroke-linejoin="round" stroke-linecap="round" transform="translate(0,${w*.22})" opacity=".8"/>
  <polyline points="${st}" fill="none" stroke="#fff" stroke-width="${w*.12}" stroke-linejoin="round" stroke-linecap="round" transform="translate(0,${-w*.25})" opacity="${.22*(1-(cr||0)*.7)}"/>`}
 function hclamp(x,y,ang,w){return `<g transform="translate(${x},${y}) rotate(${ang})"><rect x="-6" y="${-w/2-6}" width="12" height="${w+12}" rx="3" fill="url(#alu)" stroke="#3A3E44" stroke-width="1.5"/><rect x="-9" y="${-w/2-14}" width="18" height="12" rx="2" fill="#C9CED4" stroke="#3A3E44" stroke-width="1.5"/></g>`}
-function turbo(o,t,mini){const fl=o.flow??1,cr=o.crack||0,lk=o.leak||0,heat=o.heat||0;let s=TURDEFS;
- // двигатель: блок с крышкой, катушки, впускной коллектор
- s+=`<rect x="110" y="270" width="370" height="330" rx="22" fill="#33373C" stroke="#6B7178" stroke-width="4"/>${Array.from({length:8},(_,k)=>`<rect x="${122}" y="${300+k*36}" width="346" height="6" rx="3" fill="#2A2D31"/>`).join('')}
-  <path d="M100,270 L490,270 L470,215 Q465,205 450,205 L140,205 Q125,205 120,215 Z" fill="url(#engCov)" stroke="#5B6168" stroke-width="3"/>
-  ${[0,1,2,3].map(k=>`<rect x="${158+k*76}" y="182" width="36" height="34" rx="6" fill="#1B1D20" stroke="#4A4F56" stroke-width="2"/><circle cx="${176+k*76}" cy="182" r="7" fill="#C9CED4"/>`).join('')}
-  ${[0,1,2,3].map(k=>`<path d="M${170+k*76},270 C${170+k*76},300 ${200+k*60},330 ${250+k*40},345" stroke="#24272B" stroke-width="20" fill="none" opacity=".0"/>`).join('')}
-  <g transform="translate(480,228)"><circle r="32" fill="url(#alu)" stroke="#3A3E44" stroke-width="3"/><circle r="22" fill="#14161A"/><line x1="-20" y1="0" x2="20" y2="0" stroke="#C9CED4" stroke-width="4" transform="rotate(${30+20*Math.sin(t*3)})"/>${[0,1,2,3].map(k=>`<circle cx="${Math.cos(k*1.57+.78)*27}" cy="${Math.sin(k*1.57+.78)*27}" r="3" fill="#3A3E44"/>`).join('')}</g>`;
+const LBL=(x,y,txt,anchor='middle',col='rgba(255,255,255,.75)')=>`<text x="${x}" y="${y}" text-anchor="${anchor}" font-family="JetBrains Mono" font-weight="800" font-size="25" letter-spacing="1.5" fill="${col}">${txt}</text>`;
+function snail(cx,cy,r,fill,stroke,rot,flip){return `<g transform="translate(${cx},${cy}) scale(${flip?-1:1},1)"><path d="M0,${-r} A${r},${r} 0 1,1 ${-r},0 L${-r*.45},0 A${r*.45},${r*.45} 0 1,0 0,${-r*.45} Z" fill="${fill}" stroke="${stroke}" stroke-width="3"/>
+ <path d="M0,${-r} L${r*.45},${-r} L${r*.45},${-r*.55} L0,${-r*.55}" fill="${fill}" stroke="${stroke}" stroke-width="2"/>${Array.from({length:6},(_,k)=>`<circle cx="${(Math.cos(k*1.047)*r*.75).toFixed(1)}" cy="${(Math.sin(k*1.047)*r*.75).toFixed(1)}" r="4" fill="#2A2D31"/>`).join('')}
+ <circle r="${r*.48}" fill="#14161A" stroke="#9AA0A6" stroke-width="3"/><g transform="rotate(${rot%360})">${Array.from({length:10},(_,k)=>`<path d="M3,-3 C${r*.15},${-r*.15} ${r*.28},${-r*.28} ${r*.4},${-r*.22} L${r*.33},${-r*.07} C${r*.24},${-r*.09} ${r*.12},${-r*.02} 5,4 Z" fill="#D5DAE0" transform="rotate(${k*36})"/>`).join('')}</g><circle r="7" fill="#fff"/></g>`}
+function turbo(o,t){const fl=o.flow??1,cr=o.crack||0,lk=o.leak||0,lab=o.labels??1;let s=TURDEFS;const rot=t*720*fl;
  // воздушный фильтр
- s+=`<rect x="584" y="104" width="132" height="80" rx="16" fill="#1E2023" stroke="#5B6168" stroke-width="3"/><rect x="596" y="116" width="108" height="56" rx="8" fill="#2A2D31"/>${[0,1,2,3,4,5].map(k=>`<line x1="${604+k*18}" x2="${604+k*18}" y1="122" y2="166" stroke="#3A3E44" stroke-width="3"/>`).join('')}`;
- // интеркулер: баки + соты
- s+=`<rect x="776" y="186" width="58" height="368" fill="#3A3E44"/>${Array.from({length:36},(_,k)=>`<line x1="778" x2="832" y1="${190+k*10}" y2="${190+k*10}" stroke="#5B6168" stroke-width="2"/>`).join('')}${Array.from({length:6},(_,k)=>`<line x1="${784+k*9}" x2="${784+k*9}" y1="188" y2="552" stroke="#2A2D31" stroke-width="1"/>`).join('')}
-  <rect x="768" y="160" width="74" height="34" rx="10" fill="url(#alu)" stroke="#3A3E44" stroke-width="2"/><rect x="768" y="548" width="74" height="34" rx="10" fill="url(#alu)" stroke="#3A3E44" stroke-width="2"/>`;
+ s+=`<rect x="60" y="100" width="170" height="92" rx="16" fill="url(#plast)" stroke="#5B6168" stroke-width="3"/><rect x="74" y="114" width="142" height="64" rx="8" fill="#2A2D31"/>${Array.from({length:8},(_,k)=>`<line x1="${84+k*17}" x2="${84+k*17}" y1="120" y2="172" stroke="#3A3E44" stroke-width="3"/>`).join('')}`;
+ // впускной коллектор с дросселем и каналами в цилиндры
+ s+=`<rect x="470" y="118" width="280" height="64" rx="22" fill="url(#plast)" stroke="#5B6168" stroke-width="3"/>${[0,1,2,3].map(k=>`<path d="M${505+k*66},180 L${505+k*66},232 Q${505+k*66},246 ${519+k*66},246" stroke="#1E2023" stroke-width="26" fill="none" stroke-linecap="round"/><path d="M${505+k*66},180 L${505+k*66},232" stroke="#3A3E44" stroke-width="16" fill="none"/>`).join('')}
+  <g transform="translate(456,150)"><circle r="34" fill="url(#alu)" stroke="#3A3E44" stroke-width="3"/><circle r="24" fill="#14161A"/><line x1="-22" y1="0" x2="22" y2="0" stroke="#C9CED4" stroke-width="5" transform="rotate(${35+15*Math.sin(t*3)})"/></g>`;
+ // интеркулер
+ s+=`<rect x="800" y="186" width="70" height="368" fill="#3A3E44"/>${Array.from({length:36},(_,k)=>`<line x1="802" x2="868" y1="${190+k*10}" y2="${190+k*10}" stroke="#5B6168" stroke-width="2"/>`).join('')}${Array.from({length:7},(_,k)=>`<line x1="${808+k*9}" x2="${808+k*9}" y1="188" y2="552" stroke="#2A2D31" stroke-width="1"/>`).join('')}
+  <rect x="792" y="152" width="86" height="38" rx="10" fill="url(#alu)" stroke="#3A3E44" stroke-width="2"/><rect x="792" y="552" width="86" height="38" rx="10" fill="url(#alu)" stroke="#3A3E44" stroke-width="2"/>`;
  // патрубки
- s+=hose(TP.inlet,'#2A2D31',34)+hose(TP.hot,mix('#3A3E44','#B0501E',.55+.45*heat),34)+hose(TP.cool,mix('#26292D','#6E5B4B',cr*.7),36,cr);
- s+=hclamp(690,214,0,34)+hclamp(675,450,45,34)+hclamp(712,560,90,34)+hclamp(770,560,90,34)+hclamp(795,190,10,36)+hclamp(500,172,-30,36);
- // турбина: горячая улитка (чугун) + холодная (алюминий)
- s+=`<g transform="translate(560,600)"><path d="M0,-50 A50,50 0 1,1 -50,0 L-24,0 A24,24 0 1,0 0,-24 Z" fill="url(#castIron)" stroke="#8A5A3A" stroke-width="3" opacity="${.85+.15*heat}"/><rect x="-28" y="30" width="56" height="44" rx="8" fill="url(#castIron)"/></g>
-  <rect x="566" y="560" width="40" height="22" fill="#5B6168"/>
-  <g transform="translate(640,520)"><path d="M0,-96 A96,96 0 1,1 -96,0 L-42,0 A42,42 0 1,0 0,-42 Z" fill="url(#alu)" stroke="#3A3E44" stroke-width="3"/>
-   <path d="M0,-96 L40,-96 L40,-60 L0,-60" fill="url(#alu)" stroke="#3A3E44" stroke-width="2"/>${Array.from({length:6},(_,k)=>`<circle cx="${Math.cos(k*1.047)*72}" cy="${Math.sin(k*1.047)*72}" r="5" fill="#3A3E44"/>`).join('')}
-   <circle r="44" fill="#14161A" stroke="#9AA0A6" stroke-width="3"/><g transform="rotate(${(t*720*fl)%360})">${Array.from({length:10},(_,k)=>`<path d="M4,-4 C14,-14 26,-24 36,-20 L30,-6 C22,-8 12,-2 6,4 Z" fill="#D5DAE0" transform="rotate(${k*36})"/>`).join('')}</g><circle r="8" fill="#fff"/></g>`;
- // трещина
- if(cr>0){const [x,y]=CRACK;s+=`<path d="M${x-28},${y-12} L${x-12},${y+3} L${x-3},${y-9} L${x+9},${y+9} L${x+26},${y-5}" stroke="#120C0A" stroke-width="${6+4*cr}" fill="none" opacity="${cr}"/><path d="M${x-28},${y-12} L${x-12},${y+3} L${x-3},${y-9} L${x+9},${y+9} L${x+26},${y-5}" stroke="${RED}" stroke-width="${2+2*cr}" fill="none" opacity="${cr}" filter="url(#eg)"/><circle cx="${x}" cy="${y}" r="${30+8*Math.sin(t*8)}" fill="${RED}" opacity="${.22*cr}" filter="url(#eb20)"/>`}
- // поток воздуха
- const seg=[[TP.inlet,0,.3],[TP.hot,.3,.45],[[[805,550],[805,190]],.45,.65],[TP.cool,.65,1]];const N=mini?26:60;
- for(let k=0;k<N;k++){const f=fr(H(k+1)+t*.42);const sg=seg.find(q=>f>=q[1]&&f<q[2])||seg[0],lf=(f-sg[1])/(sg[2]-sg[1]);const q=ppart(sg[0],lf),p=q[q.length-1];
-  const after=sg===seg[3]&&lf>.15;if(after&&H(k+5)<lk*.75)continue;const hot=sg===seg[1];
-  s+=`<circle cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="${mini?9:6}" fill="${hot?'#FFB37A':'#BFF1FF'}" opacity="${(.5+.4*H(k+3))*fl}" filter="url(#eg)"/>`}
- if(lk>0){const [x,y]=CRACK;for(let k=0;k<14;k++){const f=fr(H(k+20)+t*1.6),a=-1.9+(H(k+30)-.5)*1.1,d=20+f*190;
-  s+=`<circle cx="${(x+Math.cos(a)*d).toFixed(1)}" cy="${(y+Math.sin(a)*d).toFixed(1)}" r="${8+f*26}" fill="#E8F7FF" opacity="${(1-f)*.55*lk}" filter="url(#eg)"/>`}
-  s+=`<path d="M${x},${y} l-40,-150 M${x},${y} l10,-160 M${x},${y} l55,-140" stroke="#fff" stroke-width="3" opacity="${.35*lk}" stroke-dasharray="10 12" stroke-dashoffset="${-t*90}"/>`}
+ s+=hose(TP.a,'#2A2D31',32)+hose(TP.b,'#33373C',34)+hose(TP.c,mix('#26292D','#6E5B4B',cr*.7),36,cr);
+ s+=hclamp(140,206,90,32)+hclamp(392,404,0,32)+hclamp(486,500,90,34)+hclamp(776,572,90,34)+hclamp(835,138,0,36)+hclamp(422,150,90,36);
+ // выхлоп к турбине (горячая сторона)
+ s+=`<path d="M232,690 L232,560" stroke="#2A2D31" stroke-width="40"/><path d="M180,500 L40,500" stroke="#2A2D31" stroke-width="40" stroke-linecap="round"/>`;
+ for(let k=0;k<10;k++){const f=fr(H(k+70)+t*.9);s+=`<circle cx="${232+(H(k)-.5)*16}" cy="${690-f*130}" r="7" fill="#FF8A3A" opacity="${(1-f)*.7}" filter="url(#eg)"/><circle cx="${180-f*140}" cy="${500+(H(k+4)-.5)*16}" r="6" fill="#B08070" opacity="${(1-f)*.5}"/>`}
+ // турбокомпрессор: турбина (горячая) + вал + компрессор (холодный)
+ s+=`<rect x="300" y="482" width="40" height="36" rx="6" fill="url(#alu)" stroke="#3A3E44" stroke-width="2"/>`;
+ s+=snail(232,500,92,'url(#hotS)','#6B7178',-rot,true)+`<circle cx="232" cy="500" r="96" fill="#FF6A2A" opacity=".12" filter="url(#eb20)"/>`+snail(392,500,92,'url(#alu)','#3A3E44',rot,false);
+ // трещина и утечка
+ if(cr>0){const [x,y]=CRACK;s+=`<path d="M${x-28},${y-10} L${x-12},${y+5} L${x-3},${y-8} L${x+9},${y+10} L${x+26},${y-4}" stroke="#120C0A" stroke-width="${6+4*cr}" fill="none" opacity="${cr}"/><path d="M${x-28},${y-10} L${x-12},${y+5} L${x-3},${y-8} L${x+9},${y+10} L${x+26},${y-4}" stroke="${RED}" stroke-width="${2+2*cr}" fill="none" opacity="${cr}" filter="url(#eg)"/><circle cx="${x}" cy="${y}" r="${30+8*Math.sin(t*8)}" fill="${RED}" opacity="${.22*cr}" filter="url(#eb20)"/>`}
+ for(let k=0;k<64;k++){const f=fr(H(k+1)+t*.36);const sg=SEG.find(q=>f>=q[1]&&f<q[2])||SEG[0],lf=(f-sg[1])/(sg[2]-sg[1]);const q=ppart(sg[0],lf),p=q[q.length-1];
+  const afterCrack=(sg===SEG[4]&&lf>.45)||sg===SEG[5];if(afterCrack&&H(k+5)<lk*.75)continue;const warm=sg===SEG[2];
+  s+=`<circle cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="6" fill="${warm?'#FFB37A':'#BFF1FF'}" opacity="${(.5+.4*H(k+3))*fl}" filter="url(#eg)"/>`}
+ if(lk>0){const [x,y]=CRACK;for(let k=0;k<14;k++){const f=fr(H(k+20)+t*1.6),a=-1.57+(H(k+30)-.5)*1.3,d=20+f*170;
+  s+=`<circle cx="${(x+Math.cos(a)*d).toFixed(1)}" cy="${(y+Math.sin(a)*d).toFixed(1)}" r="${8+f*24}" fill="#E8F7FF" opacity="${(1-f)*.55*lk}" filter="url(#eg)"/>`}}
+ // подписи узлов
+ if(lab>0)s+=`<g opacity="${lab}">${LBL(145,232,'ВОЗДУШНЫЙ ФИЛЬТР')}${LBL(610,280,'ВПУСКНОЙ КОЛЛЕКТОР')}${LBL(456,104,'ДРОССЕЛЬ')}${LBL(835,630,'ИНТЕРКУЛЕР')}${LBL(312,628,'ТУРБОКОМПРЕССОР')}${LBL(232,660,'ТУРБИНА · ВЫХЛОП','middle','rgba(255,170,120,.7)')}${LBL(470,410,'КОМПРЕССОР','start','rgba(191,241,255,.7)')}${LBL(620,58,'ПАТРУБОК НАДДУВА','middle',cr>.3?'#FF6A6A':'rgba(255,255,255,.75)')}</g>`;
  return s}
-
-const TV=(x,y,s,o,t,extra='')=>`<svg class="L" width="1080" height="1920">${DEFS}${EDEFS}${CARDEFS}${extra}<g transform="translate(${x},${y}) scale(${s})">${turbo(o,t)}</g></svg>`;
+const TV=(x,y,s,o,t,extra='')=>`<svg class="L" width="1080" height="1920">${DEFS}${EDEFS}${TURDEFS}<g transform="translate(${x},${y}) scale(${s})">${turbo(o,t)}</g>${extra}</svg>`;
 const TPT=(x,y,s,lx,ly)=>[x+lx*s,y+ly*s];
 function tag2(pt,sx,sy2,label,p,col=RED){return callTag(VIEW(540,0,1,0),pt[0],pt[1],sx,sy2,label,p,col)}
+function speedo(cx,cy,r,v,t,jerk){const p=clamp(v/240);return `${gauge(cx,cy,r,p,jerk>.2?RED:'#E53935','КМ/Ч',Math.round(v),t*4)}`}
+function pedal(x,y,press,t){return `<g transform="translate(${x},${y})"><rect x="-8" y="-150" width="16" height="120" rx="6" fill="#3A3E44"/><g transform="rotate(${-8+press*18} 0 -30)"><rect x="-60" y="-40" width="120" height="180" rx="22" fill="#1E2023" stroke="#6B7178" stroke-width="4"/>${[0,1,2,3,4].map(k=>`<rect x="-40" y="${-20+k*32}" width="80" height="12" rx="6" fill="#3A3E44"/>`).join('')}</g></g>`}
+
 
 // ---------- 0: заставка ----------
 S[0]=(t,d)=>{const p=eo(P(t,.1,.9)),sw=P(t,.35,1.2);
@@ -370,25 +374,23 @@ S[0]=(t,d)=>{const p=eo(P(t,.1,.9)),sw=P(t,.35,1.2);
  <div class="T" style="top:1130px"><span class="m" style="font-size:28px;letter-spacing:.24em;opacity:${P(t,.7,1.1)}">${TY('range rover & jaguar',P(t,.7,1.5))}</span></div>`};
 
 // ---------- 1: Range Rover потерял динамику, рывки ----------
-S[1]=(t,d)=>{const gw=WT(1,'педал',4.0),jw=WT(1,'рывк',5.2),rw=WT(1,'разгон',1.4),sp=lerp(1.4,.7,P(t,rw,gw));
- const jerk=t>jw-.3?Math.max(0,Math.sin((t-jw)*9))*Math.exp(-((t-jw)%0.9)*3)*14:0,bp=eo(P(t,0,1.2));
+// ---------- 1: динамика упала, рывки ----------
+S[1]=(t,d)=>{const gw=WT(1,'педал',4.0),jw=WT(1,'рывк',5.2),rw=WT(1,'разгон',1.4),press=eo(P(t,gw-.3,gw+.3));
+ const jerk=t>jw-.3?Math.max(0,Math.sin((t-jw)*9))*Math.exp(-((t-jw)%0.9)*3):0,v=lerp(0,95,eo(P(t,.2,d)))*(1-.12*jerk);
  let g='';{const pts=[];for(let k=0;k<=60;k++){const x=k/60,tt=x*d;let y=x*.9-.15*Math.max(0,x-.45)*3;if(tt>jw-.4)y-=.06*Math.abs(Math.sin(tt*14));pts.push([90+x*900,1560-clamp(y)*200])}const n=Math.round(60*clamp(t/d));g=`<polyline points="${pstr(pts.slice(0,n+1))}" fill="none" stroke="${t>jw-.4?RED:'#fff'}" stroke-width="5" filter="url(#glowS)"/>`}
- return `<svg class="L" width="1080" height="1920">${DEFS}${road(t,sp)}</svg>
- ${CARV(45,930-jerk*.5,.99,{wheel:t*360*sp,lights:1,bp},t)}
- <svg class="L" width="1080" height="1920" style="z-index:5"><line x1="90" x2="990" y1="1560" y2="1560" stroke="rgba(255,255,255,.2)" stroke-width="2"/>${g}
-  <text x="90" y="1600" font-family="JetBrains Mono" font-weight="800" font-size="22" fill="rgba(255,255,255,.6)">РАЗГОН</text></svg>
- ${CHIP('<em>●</em> ПЕДАЛЬ ГАЗА','',t,gw-.1,'left:60px;top:780px')}${CHIP('<em>●</em> РЫВКИ','',t,jw-.1,'right:60px;top:780px')}
+ return `<svg class="L" width="1080" height="1920">${DEFS}${dust(40,'#fff',t,5,2)}
+  <g transform="translate(${jerk*10*Math.sin(t*60)},0)">${speedo(620,1000,230,v,t,jerk)}</g>${pedal(200,1150,press+.15*jerk,t)}
+  <line x1="90" x2="990" y1="1560" y2="1560" stroke="rgba(255,255,255,.2)" stroke-width="2"/>${g}<text x="90" y="1600" font-family="JetBrains Mono" font-weight="800" font-size="22" fill="rgba(255,255,255,.6)">РАЗГОН</text></svg>
+ ${CHIP('<em>●</em> ПЕДАЛЬ ГАЗА','',t,gw-.1,'left:60px;top:1330px')}${CHIP('<em>●</em> РЫВКИ','',t,jw-.1,'right:60px;top:1330px')}
  <div class="T" style="top:370px">${W('Range Rover',100,P(t,-.1,.35))}</div>
  <div class="T" style="top:500px">${BR('теряет динамику?',62,P(t,rw-.1,rw+.5),1)}</div>`};
 
-// ---------- 2: рентген — система турбонаддува ----------
-S[2]=(t,d)=>{const nw=WT(2,'нарушен',2.2),tw=WT(2,'турбонад',3.6),xr=eo(P(t,.1,1.2)),zm=eio(P(t,1.6,3.0));
- const cx=lerp(45,-2330,zm),cy=lerp(930,230,zm),cs=lerp(.99,3.3,zm);
- return `<svg class="L" width="1080" height="1920">${DEFS}${road(t,.3)}</svg>
- ${CARV(cx,cy,cs,{wheel:t*40,lights:1,xray:xr,crack:P(t,nw,nw+.4),leak:P(t,nw+.2,nw+.8)},t)}
- ${CHIP('<em>●</em> ТУРБИНА · ИНТЕРКУЛЕР · ПАТРУБКИ','',t,tw-.1,'left:60px;top:1470px')}
- <div class="T" style="top:370px">${W('Турбонаддув',96,P(t,tw-.15,tw+.3))}</div>
+// ---------- 2: система турбонаддува ----------
+S[2]=(t,d)=>{const nw=WT(2,'нарушен',2.2),tw=WT(2,'турбонад',3.6),ap=eo(P(t,0,.7));
+ return `<div style="opacity:${ap};transform:scale(${.94+.06*ap})">${TV(90,700,1.0,{flow:1,crack:P(t,nw,nw+.4),leak:P(t,nw+.2,nw+.8),labels:P(t,.4,1)},t)}</div>
+ <div class="T" style="top:370px">${W('Турбонаддув',96,P(t,-.1,.35))}</div>
  <div class="T" style="top:500px">${BLK('негерметичен',62,P(t,nw-.1,nw+.3),1)}</div>`};
+
 
 // ---------- 3: патрубок: температура, давление, трещины ----------
 S[3]=(t,d)=>{const tw=WT(3,'температур',2.9),dw=WT(3,'давлен',3.6),ew=WT(3,'эластичн',5.0),cw=WT(3,'трещин',7.6);
@@ -409,12 +411,14 @@ S[3]=(t,d)=>{const tw=WT(3,'температур',2.9),dw=WT(3,'давлен',3.
  <div class="T" style="top:510px">${BR(t<ew?'жар и давление':'трескаются',t<ew?64:76,t<ew?P(t,tw-.1,tw+.5):P(t,ew-.1,ew+.5),t>=ew)}</div>`};
 
 // ---------- 4: воздух уходит через трещину ----------
-S[4]=(t,d)=>{const vw=WT(4,'выход',1.2),ew=WT(4,'эффектив',3.2),lk=eo(P(t,vw-.2,vw+.6)),bst=lerp(1.2,.55,lk);const x0=60,y0=560,sc=1.06;
- return `${TV(x0,y0,sc,{flow:1,crack:1,leak:lk},t)}
- <svg class="L" width="1080" height="1920" style="z-index:5">${DEFS}<g opacity="${P(t,.3,.8)}">${gauge(870,1430,105,bst/2,bst<.8?RED:'#E53935','НАДДУВ',bst.toFixed(2)+' бар',t*6)}</g></svg>
- ${tag2(TPT(x0,y0,sc,CRACK[0],CRACK[1]),170,840,'УТЕЧКА ВОЗДУХА',P(t,vw-.1,vw+.4))}${tag2(TPT(x0,y0,sc,640,520),170,1400,'ТУРБИНА',P(t,.4,.9),'#C9CED4')}${tag2(TPT(x0,y0,sc,805,380),910,1300,'ИНТЕРКУЛЕР',P(t,.8,1.3),'#9FD3F0')}
+// ---------- 4: воздух уходит через трещину ----------
+S[4]=(t,d)=>{const vw=WT(4,'выход',1.2),lk=eo(P(t,vw-.2,vw+.6)),bst=lerp(1.2,.55,lk);const x0=90,y0=700,sc=1.0;
+ return `${TV(x0,y0,sc,{flow:1,crack:1,leak:lk,labels:.55},t)}
+ <svg class="L" width="1080" height="1920" style="z-index:5">${DEFS}<g opacity="${P(t,.3,.8)}">${gauge(860,1500,95,bst/2,RED,'НАДДУВ',bst.toFixed(2)+' бар',t*6)}</g></svg>
+ ${tag2(TPT(x0,y0,sc,CRACK[0],CRACK[1]),170,640,'УТЕЧКА ВОЗДУХА',P(t,vw-.1,vw+.4))}
  <div class="T" style="top:370px">${W('Воздух',120,P(t,-.1,.35))}</div>
  <div class="T" style="top:510px">${BLK('уходит мимо',62,P(t,vw-.1,vw+.3),1)}</div>`};
+
 
 // ---------- 5: мощность, расход, ошибки ----------
 S[5]=(t,d)=>{const mw=WT(5,'мощн',1.4),rw=WT(5,'расход',3.0),ow=WT(5,'ошибк',5.6),pw_=lerp(1,.68,eo(P(t,mw-.2,mw+1))),fu=lerp(.45,.82,eo(P(t,rw-.2,rw+1))),err=P(t,ow-.2,ow+.1),bl=err>0&&Math.sin(t*10)>0;
@@ -430,21 +434,21 @@ S[5]=(t,d)=>{const mw=WT(5,'мощн',1.4),rw=WT(5,'расход',3.0),ow=WT(5,'
  <div class="T" style="top:490px">${BLK('ошибки на панели',56,P(t,ow-.15,ow+.3),1)}</div>`};
 
 // ---------- 6: диагностика и замена ----------
-S[6]=(t,d)=>{const cw=WT(6,'провер',1.2),tw=WT(6,'турбин',3.6),zw=WT(6,'замен',5.0),smoke=P(t,cw,cw+.6)*(1-P(t,zw-.2,zw+.3)),fix=eo(P(t,zw,zw+1.2));const x0=60,y0=600,sc=1.06;
+// ---------- 6: диагностика и замена ----------
+S[6]=(t,d)=>{const cw=WT(6,'провер',1.2),tw=WT(6,'турбин',3.6),zw=WT(6,'замен',5.0),smoke=P(t,cw,cw+.6)*(1-P(t,zw-.2,zw+.3)),fix=eo(P(t,zw,zw+1.2));const x0=90,y0=700,sc=1.0;
  const ok=(txt,a)=>t>a?`<div class="chip" style="position:relative;margin-bottom:14px;display:inline-block;clip-path:inset(0 ${(1-eo(P(t,a,a+.4)))*100}% 0 0)"><em>✓</em> ${txt}</div><br>`:'';
- let fog='';if(smoke>0){const [x,y]=CRACK;for(let k=0;k<12;k++){const f=fr(H(k+50)+t*.9);fog+=`<circle cx="${x+(H(k)-.5)*60}" cy="${y-f*160}" r="${14+f*30}" fill="#D9D2E8" opacity="${(1-f)*.5*smoke}" filter="url(#eg)"/>`}}
- const scanY=lerp(80,680,fr((t-tw)/1.6));
- return `${TV(x0,y0,sc,{flow:1,crack:1-fix,leak:smoke*.6},t,`<g transform="translate(${x0},${y0}) scale(${sc})">${fog}${t>tw&&t<zw?`<rect x="560" y="${scanY}" width="200" height="4" fill="${RED}" filter="url(#eg)"/>`:''}${fix>0?`<polyline points="${pstr(TP.cool)}" fill="none" stroke="#fff" stroke-width="10" opacity="${fix*(1-P(t,zw+1.4,zw+2.2))}" stroke-linejoin="round" filter="url(#eg)"/>`:''}</g>`)}
- <img src="logo_dark.png" style="position:absolute;z-index:6;left:360px;top:300px;width:360px;opacity:${P(t,0,.5)*.9}">
- <div style="position:absolute;z-index:7;left:60px;top:1380px">${ok('ГЕРМЕТИЧНОСТЬ ВПУСКА · ДЫМ-ТЕСТ',cw+.2)}${ok('ДИАГНОСТИКА ТУРБИНЫ',tw)}${ok('ЗАМЕНА ПОВРЕЖДЁННЫХ ПАТРУБКОВ',zw+.3)}</div>
- <div class="T" style="top:440px">${W('Диагностика',92,P(t,cw-.15,cw+.3))}</div>
- <div class="T" style="top:570px">${BR('и замена',70,P(t,zw-.1,zw+.5))}</div>`};
+ let fog='';if(smoke>0){const [x,y]=CRACK;for(let k=0;k<12;k++){const f=fr(H(k+50)+t*.9);fog+=`<circle cx="${x+(H(k)-.5)*60}" cy="${y-f*150}" r="${14+f*30}" fill="#D9D2E8" opacity="${(1-f)*.5*smoke}" filter="url(#eg)"/>`}}
+ const sx=lerp(180,520,fr((t-tw)/1.4));
+ return `${TV(x0,y0,sc,{flow:1,crack:1-fix,leak:smoke*.6,labels:.55},t,`<g transform="translate(${x0},${y0}) scale(${sc})">${fog}${t>tw&&t<zw?`<rect x="${sx}" y="380" width="4" height="240" fill="${RED}" filter="url(#eg)"/>`:''}${fix>0?`<polyline points="${pstr(TP.c)}" fill="none" stroke="#fff" stroke-width="10" opacity="${fix*(1-P(t,zw+1.4,zw+2.2))}" stroke-linejoin="round" filter="url(#eg)"/>`:''}</g>`)}
+ <div style="position:absolute;z-index:7;left:60px;top:1440px">${ok('ГЕРМЕТИЧНОСТЬ ВПУСКА · ДЫМ-ТЕСТ',cw+.2)}${ok('ДИАГНОСТИКА ТУРБИНЫ',tw)}${ok('ЗАМЕНА ПОВРЕЖДЁННЫХ ПАТРУБКОВ',zw+.3)}</div>
+ <div class="T" style="top:370px">${W('Диагностика',92,P(t,cw-.15,cw+.3))}</div>
+ <div class="T" style="top:500px">${BR('и замена',70,P(t,zw-.1,zw+.5))}</div>`};
 
-// ---------- 7: снова Range Rover — динамика ----------
-S[7]=(t,d)=>{const dw=WT(7,'динамик',1.6),zw=WT(7,'записыв',3.4),sp=lerp(.8,2.2,eo(P(t,.2,2)));
- return `<svg class="L" width="1080" height="1920">${DEFS}${road(t,sp)}</svg>
- ${CARV(45,930,.99,{wheel:t*420*sp,lights:1},t)}
- <svg class="L" width="1080" height="1920" style="z-index:5">${DEFS}<g opacity="${P(t,.3,.8)}">${gauge(540,1560,100,lerp(.3,.9,eo(P(t,.3,2))),'#E53935','НАДДУВ','1.20 бар',t*6)}</g></svg>
+// ---------- 7: динамика восстановлена ----------
+S[7]=(t,d)=>{const dw=WT(7,'динамик',1.6),zw=WT(7,'записыв',3.4),v=lerp(0,160,eo(P(t,.2,d)));
+ let g='';{const pts=[];for(let k=0;k<=60;k++){const x=k/60;pts.push([90+x*900,1560-clamp(Math.pow(x,.7))*200])}const n=Math.round(60*clamp(t/d));g=`<polyline points="${pstr(pts.slice(0,n+1))}" fill="none" stroke="#fff" stroke-width="5" filter="url(#glowS)"/>`}
+ return `<svg class="L" width="1080" height="1920">${DEFS}${dust(50,'#fff',t,9,2)}${speedo(380,1050,200,v,t,0)}${gauge(820,1050,130,lerp(.3,.6,eo(P(t,.2,2))),'#E53935','НАДДУВ','1.20 бар',t*6)}
+  <line x1="90" x2="990" y1="1560" y2="1560" stroke="rgba(255,255,255,.2)" stroke-width="2"/>${g}<text x="90" y="1600" font-family="JetBrains Mono" font-weight="800" font-size="22" fill="rgba(255,255,255,.6)">РАЗГОН</text></svg>
  <div class="T" style="top:370px">${W('Изменилась',96,P(t,-.1,.35))}</div>
  <div class="T" style="top:500px">${W('динамика?',96,P(t,dw-.15,dw+.3))}</div>
  <div class="T" style="top:640px">${BLK('на диагностику →',56,P(t,zw-.15,zw+.3),1)}</div>`};
@@ -452,18 +456,19 @@ S[7]=(t,d)=>{const dw=WT(7,'динамик',1.6),zw=WT(7,'записыв',3.4),s
 // ---------- 8: финал ----------
 S[8]=(t,d)=>{const lp=eo(P(t,0,.8)),fin=eio(P(t,1.2,2.0)),pin=eb(P(t,2.2,2.7)),vw=WT(8,'восстанов',3.2);
  return `<div class="over" style="background:radial-gradient(70% 45% at 50% 40%,#3A1E1E 0%,#17191C 60%,#0B0C0D 100%)"></div>
-  ${CARV(110,1180,.86,{wheel:t*30,lights:1},t)}<div class="over" style="background:linear-gradient(180deg,transparent 60%,rgba(11,12,13,.6))"></div>
-  <img src="logo_dark.png" style="position:absolute;z-index:6;left:${lerp(120,190,fin)}px;top:${lerp(700,300,fin)}px;width:${lerp(840,700,fin)}px;opacity:${lp};filter:blur(${(1-lp)*16}px) drop-shadow(0 0 30px rgba(229,57,53,.4))">
+  <svg class="L" width="1080" height="1920">${DEFS}${dust(60,'#fff',t,29,2)}</svg>
+  <img src="logo_dark.png" style="position:absolute;z-index:6;left:${lerp(120,190,fin)}px;top:${lerp(760,330,fin)}px;width:${lerp(840,700,fin)}px;opacity:${lp};filter:blur(${(1-lp)*16}px) drop-shadow(0 0 30px rgba(229,57,53,.4))">
   <div style="opacity:${fin}">
-   <div class="T" style="top:570px"><span class="sm" style="font-size:40px;letter-spacing:.16em">сервис и запчасти</span></div>
-   <div class="T" style="top:635px"><span class="m" style="font-size:30px;letter-spacing:.3em;color:rgba(255,255,255,.75)">range rover &amp; jaguar</span></div>
-   <div style="position:absolute;z-index:6;left:90px;right:90px;top:760px;height:280px;border-radius:32px;background:rgba(20,22,25,.85);border:2px solid rgba(229,57,53,.7);box-shadow:0 0 60px rgba(229,57,53,.2);transform:scale(${.9+.1*fin})">
+   <div class="T" style="top:600px"><span class="sm" style="font-size:40px;letter-spacing:.16em">сервис и запчасти</span></div>
+   <div class="T" style="top:665px"><span class="m" style="font-size:30px;letter-spacing:.3em;color:rgba(255,255,255,.75)">range rover &amp; jaguar</span></div>
+   <div style="position:absolute;z-index:6;left:90px;right:90px;top:800px;height:280px;border-radius:32px;background:rgba(255,255,255,.06);border:2px solid rgba(229,57,53,.7);box-shadow:0 0 60px rgba(229,57,53,.2);transform:scale(${.9+.1*fin})">
     <svg width="160" height="200" style="position:absolute;left:40px;top:40px"><g transform="translate(80,${86-12*(1-pin)}) scale(${pin})"><path d="M0,90 C-10,60 -62,20 -62,-20 A62,62 0 1,1 62,-20 C62,20 10,60 0,90 Z" fill="${RED}" filter="url(#glowS)"/><circle cy="-20" r="24" fill="#fff"/></g></svg>
     <div style="position:absolute;left:210px;top:56px" class="m"><div style="font-size:28px;color:rgba(255,255,255,.65)">Г. АЛМАТЫ</div></div>
     <div style="position:absolute;left:210px;right:30px;top:102px" class="sm"><div style="font-size:44px;line-height:1.2">${TY('проспект Турара Рыскулова, 70',P(t,2.4,3.6))}</div></div>
    </div>
-   <div class="T" style="top:1110px">${BLK('вернём динамику',56,P(t,vw-.2,vw+.3))}</div>
+   <div class="T" style="top:1180px">${BLK('вернём динамику',56,P(t,vw-.2,vw+.3))}</div>
   </div>`};
+
 
 // ===== зерно =====
 const GR=[];(function(){for(let g=0;g<4;g++){const c=document.createElement('canvas');c.width=540;c.height=960;const x=c.getContext('2d');const im=x.createImageData(540,960);
