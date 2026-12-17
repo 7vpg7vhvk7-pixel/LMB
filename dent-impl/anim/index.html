@@ -1,0 +1,190 @@
+<!doctype html><html><head><meta charset="utf-8">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500;1,600&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
+<style>
+html,body{margin:0;width:1080px;height:1920px;overflow:hidden;background:#000}
+#bg{position:absolute;left:0;top:0;width:1080px;height:1920px}
+#ov{position:absolute;inset:0}
+.glass{position:absolute;border-radius:34px;background:linear-gradient(160deg,rgba(28,31,38,.50),rgba(10,12,16,.42));
+ -webkit-backdrop-filter:blur(26px) saturate(150%);backdrop-filter:blur(26px) saturate(150%);
+ box-shadow:0 30px 80px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.22),inset 0 0 0 1px rgba(255,255,255,.10);overflow:hidden}
+.glass:before{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;
+ background:linear-gradient(115deg,rgba(255,255,255,.10),rgba(255,255,255,0) 38%)}
+.lbl{font:700 21px Manrope;letter-spacing:.34em;color:#E3C79A;text-transform:uppercase;display:flex;align-items:center;gap:16px}
+.ser{font-family:'Cormorant Garamond';font-weight:600;color:#fff;line-height:1.02;letter-spacing:-.005em}
+.ser i{font-weight:500;color:#EBD3A8}
+.txt{font:600 33px Manrope;color:#fff;letter-spacing:-.005em}
+.sub{font:500 25px Manrope;color:rgba(255,255,255,.62)}
+.w{display:inline-block;white-space:pre}
+.row{display:flex;align-items:center;gap:22px}
+.num{font:800 22px Manrope;color:#E3C79A;letter-spacing:.08em;width:44px}
+</style></head><body>
+<img id="bg"><div id="ov"></div>
+<script>
+const GOLD='#E3C79A',CORAL='#F29A84';
+const cl=(x,a=0,b=1)=>Math.max(a,Math.min(b,x));
+const P=(t,a,b)=>cl((t-a)/(b-a));
+const eo=x=>1-Math.pow(1-x,3), eio=x=>x<.5?4*x*x*x:1-Math.pow(-2*x+2,3)/2;
+const eb=x=>{const c=1.4;return 1+(c+1)*Math.pow(x-1,3)+c*Math.pow(x-1,2)};
+const mix=(a,b,k)=>a+(b-a)*k;
+// появление / исчезновение блока
+function vis(T,a,b,fin=.6,fout=.4){const k=eo(P(T,a,a+fin)),o=eio(P(T,b-fout,b));return {k,o,v:k*(1-o),on:T>a-.01&&T<b+.01}}
+function gst(T,a,b,dy=46){const{k,o}=vis(T,a,b);return `opacity:${k*(1-o)};transform:translateY(${(1-k)*dy-o*18}px) scale(${.965+.035*k-.02*o})`}
+// пословное появление текста
+function words(s,T,t0,st=.07,dur=.55){let i=0;return s.split(' ').map(w=>{const k=eo(P(T,t0+i*st,t0+i*st+dur));i++;
+ return `<span class="w" style="opacity:${k};transform:translateY(${(1-k)*.42}em);filter:blur(${(1-k)*8}px)">${w} </span>`}).join('')}
+function line(T,t0,w=56){const k=eo(P(T,t0,t0+.7));return `<span style="display:inline-block;width:${w*k}px;height:1.5px;background:${GOLD};opacity:.9"></span>`}
+function title(T,a,b,lab,txt,{top=104,size=72,ital=''}={}){
+ if(T<a-.01||T>b+.01)return '';
+ return `<div style="position:absolute;left:0;right:0;top:${top}px;display:flex;justify-content:center"><div class="glass" style="position:relative;padding:28px 46px 32px;${gst(T,a,b,30)};text-align:center">
+ <div class="lbl" style="justify-content:center">${line(T,a+.1,40)}${words(lab,T,a+.05,.05)}${line(T,a+.1,40)}</div>
+ <div class="ser" style="font-size:${size}px;margin-top:14px">${words(txt,T,a+.18,.08)}${ital?`<br><i>${words(ital,T,a+.5,.08)}</i>`:''}</div></div></div>`}
+function card(T,a,b,top,h,inner){if(T<a-.01||T>b+.01)return '';
+ return `<div class="glass" style="left:96px;width:888px;top:${top}px;height:${h}px;${gst(T,a,b)}">${inner}</div>`}
+// блик, пробегающий по стеклу
+function sheen(T,t0){const k=P(T,t0,t0+1.1);if(k<=0||k>=1)return '';
+ return `<div style="position:absolute;top:-20%;bottom:-20%;width:180px;left:${-260+1400*eio(k)}px;transform:rotate(18deg);background:linear-gradient(90deg,rgba(255,255,255,0),rgba(255,255,255,.16),rgba(255,255,255,0))"></div>`}
+function check(k,size=46){const d=2*Math.PI*20;return `<svg width="${size}" height="${size}" viewBox="0 0 48 48"><circle cx="24" cy="24" r="20" fill="${k>0?'rgba(227,199,154,'+(.16*k)+')':'none'}" stroke="rgba(255,255,255,.25)" stroke-width="1.5"/>
+ <circle cx="24" cy="24" r="20" fill="none" stroke="${GOLD}" stroke-width="2" stroke-dasharray="${d}" stroke-dashoffset="${d*(1-eo(cl(k*1.4)))}" transform="rotate(-90 24 24)"/>
+ <path d="M15 24.5l6 6 12-13" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="30" stroke-dashoffset="${30*(1-eo(P(k,.45,1)))}"/></svg>`}
+
+const TOOTH='M-30,-60 C-34,-82 -20,-94 -8,-87 C-3,-84 3,-84 8,-87 C20,-94 34,-82 30,-60 C28,-40 24,-25 20,-10 C16,20 12,50 6,62 C2,68 -1,50 0,30 C-1,50 -4,68 -8,62 C-14,50 -18,20 -20,-10 C-24,-25 -28,-40 -30,-60Z';
+const CROWN='M-30,-60 C-34,-82 -20,-94 -8,-87 C-3,-84 3,-84 8,-87 C20,-94 34,-82 30,-60 C29,-48 27,-38 24,-30 L-24,-30 C-27,-38 -29,-48 -30,-60Z';
+const DEFS=`<defs><linearGradient id="tg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".97"/><stop offset=".45" stop-color="#F4F1EA" stop-opacity=".85"/><stop offset="1" stop-color="#E8DCC6" stop-opacity=".25"/></linearGradient>
+<linearGradient id="bn" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#E8D6B4" stop-opacity=".30"/><stop offset="1" stop-color="#E8D6B4" stop-opacity=".02"/></linearGradient>
+<linearGradient id="ti" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#8E98A6"/><stop offset=".35" stop-color="#F4F6F9"/><stop offset=".6" stop-color="#B9C1CC"/><stop offset="1" stop-color="#6F7987"/></linearGradient>
+<linearGradient id="spec" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#fff" stop-opacity=".25"/><stop offset="1" stop-color="${GOLD}"/></linearGradient>
+<radialGradient id="glow"><stop offset="0" stop-color="${GOLD}" stop-opacity=".55"/><stop offset="1" stop-color="${GOLD}" stop-opacity="0"/></radialGradient></defs>`;
+
+// ---------- 1. зубной ряд: отсутствие зуба и последствия ----------
+function teethDiagram(T){
+ const k1=eio(P(T,5.0,6.2)), k2=eio(P(T,6.9,8.0)), s=.9, cy=128;
+ let pts=[];for(let x=0;x<=800;x+=10){const y=150+34*k2*Math.exp(-Math.pow((x-400)/80,2));pts.push(`${x},${y.toFixed(1)}`)}
+ const edge='M'+pts.join(' L'), area=edge+' L800,250 L0,250Z';
+ let g=`<path d="${area}" fill="url(#bn)"/>`;
+ for(let i=0;i<7;i++){const x=400+(i-3)*104;const a=eb(P(T,.45+Math.abs(i-3)*.08,1.05+Math.abs(i-3)*.08));
+  if(i===3){const pu=.35+.3*Math.sin(T*4.2);g+=`<g transform="translate(${x},${cy}) scale(${s})" opacity="${cl(a)*pu}"><path d="${TOOTH}" fill="none" stroke="${GOLD}" stroke-width="2.4" stroke-dasharray="7 7"/></g>`;continue}
+  const rot=i===2?14*k1:i===4?-14*k1:0, piv=55;
+  g+=`<g transform="translate(${x},${cy+(1-cl(a))*30}) rotate(${rot} 0 ${piv}) scale(${s*mix(.85,1,cl(a))})" opacity="${cl(a)}"><path d="${TOOTH}" fill="url(#tg)" stroke="rgba(255,255,255,.8)" stroke-width="1.6"/></g>`}
+ g+=`<path d="${edge}" fill="none" stroke="rgba(255,255,255,.35)" stroke-width="1.5"/>`;
+ if(k2>0){let hp=[];for(let x=300;x<=500;x+=10){hp.push(`${x},${(150+34*k2*Math.exp(-Math.pow((x-400)/80,2))).toFixed(1)}`)}
+  g+=`<path d="M${hp.join(' L')}" fill="none" stroke="${CORAL}" stroke-width="3" stroke-linecap="round" opacity="${k2}"/>
+  <g opacity="${k2}" transform="translate(400,${200+6*Math.sin(T*5)})"><path d="M0,-14 L0,14 M-9,5 L0,14 L9,5" stroke="${CORAL}" stroke-width="2.6" fill="none" stroke-linecap="round"/></g>`}
+ if(k1>0){const a=k1*(1-P(T,8.6,9.2));g+=`<g opacity="${a}" stroke="${GOLD}" stroke-width="2.4" fill="none" stroke-linecap="round">
+  <path d="M322,30 Q346,18 368,30 M360,22 L368,30 L358,36"/><path d="M478,30 Q454,18 432,30 M440,22 L432,30 L442,36"/></g>`}
+ return `<svg width="800" height="250" viewBox="0 0 800 250" style="position:absolute;left:44px;top:26px">${DEFS}${g}</svg>`}
+function sceneTeeth(T){
+ const rows=[['01','Смещение соседних зубов',5.0],['02','Потеря объёма костной ткани',6.9],['03','Нарушение жевательной функции',9.1]];
+ let r='';rows.forEach(([n,s,t0],i)=>{const k=eo(P(T,t0,t0+.55));const act=i===rows.length-1?1:1-.45*P(T,rows[i+1][2],rows[i+1][2]+.4);
+  const meter=i===2?`<div style="margin-left:auto;width:120px;height:6px;border-radius:3px;background:rgba(255,255,255,.14);overflow:hidden"><div style="height:100%;width:${100-45*eio(P(T,9.4,10.3))}%;background:linear-gradient(90deg,${GOLD},${CORAL})"></div></div>`:'';
+  r+=`<div class="row" style="height:62px;opacity:${k*act};transform:translateX(${(1-k)*-30}px)"><span class="num">${n}</span><span class="txt" style="font-size:31px">${s}</span>${meter}</div>`});
+ const cap=1-P(T,4.4,4.9);
+ return teethDiagram(T)+`<div style="position:absolute;left:50px;right:50px;top:282px">
+ <div style="position:absolute;top:44px;left:0;right:0;text-align:center;opacity:${eo(P(T,1.2,1.8))*cap}" class="ser"><span style="font-size:44px"><i>${words('один отсутствующий зуб',T,1.25,.07)}</i></span></div>${r}</div>`+sheen(T,.5)}
+
+// ---------- 2. имплантация ----------
+function implantSvg(T){
+ const k1=eio(P(T,11.0,12.2)), k2=eb(P(T,12.15,12.6)), k3=eb(P(T,12.55,13.15)), ph=(k1*70)%14;
+ const y0=(1-k1)*-150; let th='';
+ for(let y=8;y<150;y+=14){const yy=y+ph;if(yy>146)continue;const w=28-10*yy/150;th+=`<path d="M${-w-5},${yy} L${w+5},${yy-6}" stroke="rgba(60,70,82,.55)" stroke-width="2.2"/>`}
+ return `<svg width="300" height="420" viewBox="0 0 300 420">${DEFS}
+ <rect x="30" y="236" width="240" height="176" rx="26" fill="url(#bn)" stroke="rgba(255,255,255,.22)"/>
+ <path d="M30,236 Q150,224 270,236" fill="none" stroke="rgba(242,154,132,.55)" stroke-width="3"/>
+ <g transform="translate(150,${246+y0})" opacity="${cl(P(T,10.9,11.2))}"><path d="M-28,0 L28,0 L20,140 Q0,160 -20,140Z" fill="url(#ti)"/>${th}</g>
+ <g transform="translate(150,${212-(1-cl(k2))*40})" opacity="${cl(k2*1.5)}"><path d="M-18,0 L18,0 L24,34 L-24,34Z" fill="url(#ti)"/></g>
+ <ellipse cx="150" cy="214" rx="${110*cl(P(T,13.0,13.4))}" ry="20" fill="url(#glow)" opacity="${1-P(T,13.6,14.4)}"/>
+ <g transform="translate(150,${245-(1-cl(k3))*70}) scale(1.35)" opacity="${cl(k3*1.4)}"><path d="${CROWN}" fill="url(#tg)" stroke="#fff" stroke-width="1.2"/></g></svg>`}
+function opt(T,t0,icon,name,sub){const k=eo(P(T,t0-.6,t0)),sel=eo(P(T,t0,t0+.4));
+ return `<div class="row" style="padding:20px 24px;border-radius:24px;opacity:${.35+.65*k};background:rgba(255,255,255,${.04+.06*sel});box-shadow:inset 0 0 0 1.5px rgba(227,199,154,${.55*sel}),0 0 40px rgba(227,199,154,${.18*sel})">
+ <div style="width:78px;height:78px;border-radius:20px;background:rgba(255,255,255,.07);display:flex;align-items:center;justify-content:center">${icon}</div>
+ <div><div class="txt" style="font-size:32px">${name}</div><div class="sub" style="font-size:22px;margin-top:4px">${sub}</div></div><div style="margin-left:auto">${check(sel,42)}</div></div>`}
+function sceneImplant(T){
+ const one=`<svg width="56" height="56" viewBox="-60 -100 120 180"><path d="${TOOTH}" fill="url(#tg)" stroke="#fff" stroke-width="3"/>${DEFS}</svg>`;
+ let dots='';for(let i=0;i<10;i++){const a=Math.PI*(.08+.84*i/9);dots+=`<circle cx="${50-38*Math.cos(a)}" cy="${16+40*Math.sin(a)}" r="5.2" fill="#fff" opacity="${.5+.5*P(T,14.3+i*.04,14.5+i*.04)}"/>`}
+ const arch=`<svg width="62" height="62" viewBox="0 0 100 70">${dots}</svg>`;
+ return `<div style="position:absolute;left:28px;top:22px">${implantSvg(T)}</div>
+ <div style="position:absolute;left:340px;right:34px;top:44px">
+ <div class="lbl" style="opacity:${eo(P(T,11.0,11.5))}">${words('Восстановление',T,11,.05)}</div>
+ <div class="ser" style="font-size:50px;margin:14px 0 30px">${words('позволяет вернуть',T,12.0,.08)}</div>
+ ${opt(T,13.35,one,'Один зуб','точечное восстановление')}<div style="height:18px"></div>${opt(T,14.3,arch,'Весь зубной ряд','полная реабилитация')}</div>`+sheen(T,11.2)}
+
+// ---------- 3. системы и ценовые категории ----------
+function screw(x,s,k,lit){let th='';for(let y=10;y<92;y+=11){const w=15-5*y/92;th+=`<path d="M${-w-3},${y} L${w+3},${y-4}" stroke="rgba(60,70,82,.5)" stroke-width="1.8"/>`}
+ return `<g transform="translate(${x},${24+(1-k)*30}) scale(${s})" opacity="${k}"><ellipse cx="0" cy="96" rx="${34*lit}" ry="${9*lit}" fill="url(#glow)" opacity="${lit}"/><path d="M-13,-12 L13,-12 L16,0 L-16,0Z" fill="url(#ti)"/><path d="M-16,0 L16,0 L11,88 Q0,100 -11,88Z" fill="url(#ti)"/>${th}</g>`}
+function sceneSystems(T){
+ const kk=eio(P(T,20.6,22.0)), xs=[100,290,480,670];
+ let g='';xs.forEach((x,i)=>{const k=eb(P(T,17.2+i*.28,17.8+i*.28));const lit=P(T,20.6+i*.32,20.9+i*.32)*.8+.2*(i/3);g+=screw(x,.85+.1*i,cl(k),lit)});
+ const kx=mix(40,720,kk);
+ g+=`<rect x="40" y="150" width="680" height="4" rx="2" fill="rgba(255,255,255,.12)"/><rect x="40" y="150" width="${680*eo(P(T,19.3,20.4))}" height="4" rx="2" fill="url(#spec)"/>
+ <g opacity="${eo(P(T,20.5,20.8))}"><circle cx="${kx}" cy="152" r="18" fill="url(#glow)"/><circle cx="${kx}" cy="152" r="9" fill="#fff"/></g>`;
+ return `<div style="position:absolute;left:52px;right:52px;top:40px">
+ <div class="lbl">${line(T,15.5,40)}${words('Имплантационные системы',T,15.5,.05)}</div>
+ <div class="ser" style="font-size:66px;margin-top:14px">${words('Широкий выбор',T,16.3,.1)} <i>${words('систем',T,17.9,.08)}</i></div>
+ <div class="sub" style="margin-top:10px;opacity:${eo(P(T,19.2,19.8))}">в разных ценовых категориях</div></div>
+ <svg width="760" height="190" viewBox="0 0 760 190" style="position:absolute;left:64px;top:215px">${DEFS}${g}</svg>
+ <div style="position:absolute;left:96px;right:96px;top:398px;display:flex;justify-content:space-between">
+ <span class="lbl" style="color:#fff;opacity:${.25+.75*eo(P(T,20.6,21.0))};letter-spacing:.22em">Доступные</span>
+ <span class="lbl" style="opacity:${.25+.75*eo(P(T,21.7,22.1))};letter-spacing:.22em">Премиальные</span></div>`+sheen(T,15.8)+sheen(T,21.9)}
+
+// ---------- 4. индивидуальный подбор ----------
+const IC={bone:`<svg width="40" height="40" viewBox="0 0 40 40" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"><path d="M12 9a4 4 0 1 0-3 6l16 16a4 4 0 1 0 6-3 4 4 0 1 0-3-6L12 6"/></svg>`,
+ clin:`<svg width="40" height="40" viewBox="0 0 40 40" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="7" width="22" height="28" rx="4"/><path d="M15 7V4h10v3M14 17h12M14 23h12M14 29h7"/></svg>`,
+ wallet:`<svg width="40" height="40" viewBox="0 0 40 40" fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round"><rect x="6" y="11" width="28" height="21" rx="5"/><path d="M6 16h28M25 23.5h4"/><path d="M10 11l14-5 3 5"/></svg>`,
+ scan:`<svg width="40" height="40" viewBox="0 0 40 40" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"><path d="M6 13V8a2 2 0 0 1 2-2h5M27 6h5a2 2 0 0 1 2 2v5M34 27v5a2 2 0 0 1-2 2h-5M13 34H8a2 2 0 0 1-2-2v-5M11 20h18"/></svg>`,
+ plan:`<svg width="40" height="40" viewBox="0 0 40 40" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"><path d="M8 10h4M8 20h4M8 30h4M17 10h15M17 20h15M17 30h10"/></svg>`,
+ tooth:`<svg width="40" height="40" viewBox="-50 -100 100 175"><path d="${TOOTH}" fill="none" stroke="#fff" stroke-width="6"/></svg>`};
+function crow(T,t0,ic,name,sub,ct){const k=eo(P(T,t0,t0+.5));
+ return `<div class="row" style="height:96px;opacity:${k};transform:translateY(${(1-k)*22}px)"><div style="width:70px;height:70px;border-radius:50%;background:rgba(255,255,255,.08);box-shadow:inset 0 0 0 1px rgba(255,255,255,.18);display:flex;align-items:center;justify-content:center">${ic}</div>
+ <div><div class="txt" style="font-size:31px">${name}</div><div class="sub" style="font-size:22px;margin-top:3px">${sub}</div></div><div style="margin-left:auto">${check(P(T,ct,ct+.7))}</div></div>`}
+function scenePick(T){
+ return `<div style="position:absolute;left:48px;right:44px;top:34px"><div class="lbl" style="margin-bottom:10px">${line(T,23.0,40)}${words('Учитываем',T,23.0,.05)}</div>
+ ${crow(T,24.6,IC.bone,'Состояние костной ткани','объём и плотность',25.4)}
+ ${crow(T,26.2,IC.clin,'Клиническую ситуацию','индивидуальные показания',26.9)}
+ ${crow(T,28.0,IC.wallet,'Ваш бюджет','оптимальное решение',28.4)}</div>`+sheen(T,23.2)}
+
+// ---------- 5. диагностика и план ----------
+function scenePlan(T){
+ const st=[['Диагностика',IC.scan,31.0],['План лечения',IC.plan,32.9],['Имплантация',IC.tooth,99]];
+ const xs=[110,444,778];let n='';
+ const pr=eio(P(T,31.4,32.9))*.5+eio(P(T,33.2,33.9))*.18;
+ n+=`<div style="position:absolute;left:110px;top:92px;width:668px;height:2px;background:rgba(255,255,255,.14)"></div><div style="position:absolute;left:110px;top:92px;width:${668*pr}px;height:2px;background:linear-gradient(90deg,#fff,${GOLD})"></div>`;
+ st.forEach(([s,ic,t0],i)=>{const k=eo(P(T,29.6+i*.15,30.2+i*.15)),on=eo(P(T,t0,t0+.4));
+  n+=`<div style="position:absolute;left:${xs[i]-110}px;width:220px;top:46px;text-align:center;opacity:${k}">
+  <div style="margin:0 auto;width:92px;height:92px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:rgba(${on?'227,199,154':'255,255,255'},${.08+.14*on});box-shadow:inset 0 0 0 1.5px rgba(255,255,255,${.2+.3*on}),0 0 ${40*on}px rgba(227,199,154,.45);transform:scale(${1+.08*on*(1-P(T,t0+.4,t0+.9))})">${ic}</div>
+  <div class="txt" style="font-size:26px;margin-top:14px;opacity:${.45+.55*Math.max(on,i==2?0:0)}">${s}</div></div>`});
+ return n+sheen(T,31.1)}
+function brackets(T){const k=eo(P(T,30.8,31.5))*(1-eio(P(T,33.5,33.9)));if(k<=0)return '';
+ const x0=618,y0=716,x1=1052,y1=1000,L=46*k,c=`stroke="${GOLD}" stroke-width="3" fill="none" stroke-linecap="round"`;
+ const sy=mix(y0,y1,(T*.6)%1);
+ return `<svg style="position:absolute;left:0;top:0" width="1080" height="1920" opacity="${k}">
+ <path ${c} d="M${x0},${y0+L} V${y0} H${x0+L} M${x1-L},${y0} H${x1} V${y0+L} M${x1},${y1-L} V${y1} H${x1-L} M${x0+L},${y1} H${x0} V${y1-L}"/>
+ <line x1="${x0+10}" x2="${x1-10}" y1="${sy}" y2="${sy}" stroke="${GOLD}" stroke-opacity=".55" stroke-width="2"/></svg>
+ <div class="lbl" style="position:absolute;left:${x0}px;top:${y0-44}px;opacity:${k};color:#fff;text-shadow:0 2px 10px rgba(0,0,0,.6)"><span style="width:10px;height:10px;border-radius:50%;background:${GOLD};box-shadow:0 0 12px ${GOLD}"></span>3D-диагностика</div>`}
+
+// ---------- 6. консультация ----------
+function sceneCTA(T){
+ const it=[[IC.scan,'Осмотрим клинический случай',35.8],[IC.plan,'Составим план лечения',37.7],[IC.tooth,'Вернём функцию и эстетику',39.3]];
+ let r='';it.forEach(([ic,s,t0])=>{const k=eo(P(T,t0,t0+.5));r+=`<div class="row" style="height:74px;opacity:${k};transform:translateX(${(1-k)*-26}px)"><div style="width:56px;height:56px;border-radius:50%;background:rgba(255,255,255,.08);box-shadow:inset 0 0 0 1px rgba(255,255,255,.18);display:flex;align-items:center;justify-content:center;transform:scale(.8)">${ic}</div><span class="txt" style="font-size:30px">${s}</span><div style="margin-left:auto">${check(P(T,t0+.3,t0+.9),40)}</div></div>`});
+ const kb=eb(P(T,40.4,41.0)),sh=((T-40.9)/1.6)%1;
+ const btn=`<div style="margin-top:22px;height:96px;border-radius:48px;position:relative;overflow:hidden;opacity:${cl(kb)};transform:scale(${.9+.1*kb});
+ background:linear-gradient(120deg,#F1DDB7,#D7B67F 55%,#EED7AB);box-shadow:0 14px 40px rgba(215,182,127,.35);display:flex;align-items:center;justify-content:center;gap:18px">
+ <span style="font:800 28px Manrope;letter-spacing:.14em;color:#1D1A16;text-transform:uppercase">Записаться на консультацию</span>
+ <svg width="30" height="30" viewBox="0 0 30 30"><path d="M6 15h17M16 8l7 7-7 7" stroke="#1D1A16" stroke-width="2.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
+ ${T>40.9?`<div style="position:absolute;top:0;bottom:0;width:120px;left:${-160+1000*sh}px;transform:skewX(-20deg);background:linear-gradient(90deg,rgba(255,255,255,0),rgba(255,255,255,.65),rgba(255,255,255,0))"></div>`:''}</div>`;
+ return `<div style="position:absolute;left:48px;right:44px;top:34px"><div class="lbl">${line(T,34.2,40)}${words('Консультация',T,34.2,.05)}</div>
+ <div class="ser" style="font-size:58px;margin:12px 0 14px">${words('Записывайтесь',T,34.1,.08)} <i>${words('на консультацию',T,34.7,.08)}</i></div>${r}${btn}</div>`+sheen(T,34.4)}
+
+window.render=function(T){let h='';
+ h+=title(T,.12,2.85,'Имплантация зубов','Отсутствие зуба —',{ital:'не только эстетика',size:64});
+ h+=title(T,3.0,10.45,'Со временем','К чему это приводит',{size:64});
+ h+=card(T,.3,10.45,930,480,sceneTeeth(T));
+ h+=title(T,10.95,14.95,'Решение','Современная имплантация',{size:62,top:96});
+ h+=card(T,10.95,14.95,940,470,sceneImplant(T));
+ h+=card(T,15.3,22.35,945,465,sceneSystems(T));
+ h+=title(T,22.7,28.85,'Подход','Индивидуальный подбор',{size:62});
+ h+=card(T,22.75,28.85,1030,380,scenePick(T));
+ h+=title(T,29.15,33.8,'Перед имплантацией','Полная диагностика',{size:58,top:80});
+ h+=brackets(T);
+ h+=card(T,29.3,33.8,1180,230,scenePlan(T));
+ h+=card(T,34.15,42.1,905,505,sceneCTA(T));
+ document.getElementById('ov').innerHTML=h};
+</script></body></html>
