@@ -1,0 +1,409 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8">
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@600;800;900&family=JetBrains+Mono:wght@500;700;800&family=Manrope:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root{--lime:#89AAD1;--red:#D0505C;--amber:#C9B48F}
+*{margin:0;padding:0;box-sizing:border-box}
+body{width:1080px;height:1920px;overflow:hidden;background:#000}
+#stage{position:relative;width:1080px;height:1920px;overflow:hidden;background:#000}
+.cam{position:absolute;inset:0;transform-origin:50% 52%}
+.F{position:absolute;inset:0;overflow:hidden;color:#fff;font-family:Manrope;
+ background:radial-gradient(90% 60% at 50% 48%,#4A4A4A 0%,#303030 55%,#1B1B1B 100%)}
+svg.L{position:absolute;left:0;top:0}
+.T{position:absolute;left:0;right:0;text-align:center;z-index:5}
+.w{position:relative;display:inline-block;font-family:Unbounded;font-weight:900;text-transform:uppercase;letter-spacing:-.025em;line-height:.98;white-space:nowrap;
+ text-shadow:-3px 0 rgba(137,170,209,.55),3px 0 rgba(255,255,255,.28),0 0 40px rgba(255,255,255,.18)}
+.w .gh{position:absolute;left:0;top:0;white-space:nowrap;filter:blur(7px);opacity:.22;text-shadow:none}
+.w .gh2{opacity:.09;filter:blur(14px)}
+.blk{display:inline-block;background:var(--lime);color:#2B2B2B;font-family:Unbounded;font-weight:900;text-transform:uppercase;letter-spacing:-.02em;white-space:nowrap;
+ padding:.12em .32em .1em;border-radius:.16em;box-shadow:0 0 70px rgba(137,170,209,.55),.12em .12em 0 rgba(137,170,209,.28);text-shadow:none}
+.br{position:relative;display:inline-block;color:var(--lime);padding:.02em .16em;text-shadow:0 0 28px rgba(137,170,209,.8)}
+.br.red{color:var(--red);text-shadow:0 0 28px rgba(208,80,92,.8)}
+.br i{position:absolute;width:22px;height:22px;border:5px solid currentColor}
+.br b{position:absolute;width:14px;height:14px;background:#fff;border:3px solid currentColor;right:-14px;top:-14px}
+.m{font-family:'JetBrains Mono';font-weight:700;text-transform:uppercase;letter-spacing:.08em}
+.sm{font-family:Unbounded;font-weight:800;text-transform:uppercase;letter-spacing:.02em}
+.hud{position:absolute;inset:0;z-index:30;font-family:'JetBrains Mono';font-weight:700;font-size:21px;letter-spacing:.06em;color:rgba(255,255,255,.62);text-transform:uppercase}
+.hud .p{position:absolute;white-space:nowrap}
+.dot{display:inline-block;width:12px;height:12px;border-radius:50%;background:var(--red);margin-right:10px;box-shadow:0 0 12px var(--red)}
+.chip{position:absolute;z-index:6;font-family:'JetBrains Mono';font-weight:700;font-size:24px;letter-spacing:.06em;text-transform:uppercase;white-space:nowrap;
+ padding:12px 18px;border:2px solid rgba(137,170,209,.75);background:rgba(38,38,38,.78);color:#fff}
+.chip em{font-style:normal;color:var(--lime)}
+.cap{position:absolute;left:80px;right:80px;top:1650px;z-index:7;text-align:center;font-family:'JetBrains Mono';font-weight:700;font-size:27px;line-height:1.45;color:rgba(255,255,255,.9);text-transform:uppercase;letter-spacing:.04em}
+.cap span{background:rgba(38,38,38,.72);padding:4px 10px;box-decoration-break:clone;-webkit-box-decoration-break:clone}
+.cur{display:inline-block;width:.6em;height:1em;background:var(--lime);vertical-align:-.12em;margin-left:4px}
+.over{position:absolute;inset:0;pointer-events:none}
+.sub{position:absolute;left:70px;right:70px;top:1628px;z-index:35;text-align:center;font-family:Manrope;font-weight:800;font-size:35px;line-height:1.38;color:#fff}
+.sub>span{background:rgba(38,38,38,.8);padding:5px 14px;box-decoration-break:clone;-webkit-box-decoration-break:clone}
+</style></head><body><div id="stage"></div>
+<script src="timeline.js"></script>
+<script>
+// ===== утилиты =====
+const clamp=(x,a=0,b=1)=>Math.max(a,Math.min(b,x));
+const lerp=(a,b,t)=>a+(b-a)*t;
+const P=(t,a,b)=>clamp((t-a)/(b-a));
+const eo=x=>1-Math.pow(1-x,3);
+const ex=x=>x>=1?1:1-Math.pow(2,-10*x);
+const eb=x=>{const c1=1.9,c3=c1+1;return x<=0?0:1+c3*Math.pow(x-1,3)+c1*Math.pow(x-1,2)};
+const eio=x=>x<.5?4*x*x*x:1-Math.pow(-2*x+2,3)/2;
+const fr=x=>x-Math.floor(x);
+const H=k=>fr(Math.sin(k*12.9898+78.233)*43758.5453);
+const pad=(n,l=2)=>String(Math.floor(n)).padStart(l,'0');
+
+const SC=TL.scenes,TOT=TL.total;
+const NAMES=['ВРАЧ','ЭМАЛЬ','ДЕНТИН','ПУЛЬПА','ПУЛЬПИТ','КОРЕНЬ','НЕ ЖДИТЕ','РАНО = ПРОЩЕ'];
+const TOPS=['СТОМАТОЛОГИЯ · ВЫПУСК 01 · КАРИЕС','ЭТАП 01 · ЭМАЛЬ · ДЕМИНЕРАЛИЗАЦИЯ','ЭТАП 02 · ДЕНТИН · ЧУВСТВИТЕЛЬНОСТЬ','ЭТАП 03 · ПУЛЬПА · НЕРВЫ И СОСУДЫ','ЭТАП 04 · ПУЛЬПИТ · ОСТРАЯ БОЛЬ','ЭТАП 05 · ПЕРИОДОНТ · ВОСПАЛЕНИЕ','ВНИМАНИЕ · НЕ ЖДИТЕ БОЛИ','ПРОФИЛАКТИКА · РАННЯЯ ДИАГНОСТИКА'];
+let SHAKES=[];
+
+// ===== текстовые эффекты =====
+function W(txt,size,p,extra=''){
+ const e=ex(clamp(p)),x=(1-e)*520,tr=(1-e)*300,sk=(1-e)*-14,op=clamp(p*4);
+ return `<span class="w" style="font-size:${size}px;opacity:${op};transform:translateX(${x}px) skewX(${sk}deg);${extra}"><span class="gh" style="transform:translateX(${-46+tr*.5}px)">${txt}</span><span class="gh gh2" style="transform:translateX(${-110+tr}px)">${txt}</span>${txt}</span>`}
+function BLK(txt,size,p,red){const e=eb(clamp(p)),op=clamp(p*5);
+ return `<span class="blk" style="font-size:${size}px;opacity:${op};transform:scale(${Math.max(0,e)}) rotate(${-2.2-(1-clamp(p))*14}deg);${red?'background:#D0505C;color:#fff;box-shadow:0 0 70px rgba(208,80,92,.6)':''}">${txt}</span>`}
+function BR(txt,size,p,red){const e=eo(clamp(p)),o=(1-e)*60,op=clamp(p*3),c=clamp((p-.25)*2);
+ const cs=[`left:${-6-o}px;top:${-6-o}px;border-right:0;border-bottom:0`,`right:${-6-o}px;top:${-6-o}px;border-left:0;border-bottom:0`,`left:${-6-o}px;bottom:${-6-o}px;border-right:0;border-top:0`,`right:${-6-o}px;bottom:${-6-o}px;border-left:0;border-top:0`];
+ return `<span class="w" style="font-size:${size}px;opacity:${op}"><span class="br ${red?'red':''}" style="background:rgba(${red?'255,59,78':'212,255,63'},${.1*c})">${cs.map(s=>`<i style="${s}"></i>`).join('')}<b style="opacity:${c}"></b><span style="opacity:${c};filter:blur(${(1-c)*10}px)">${txt}</span></span></span>`}
+function TY(txt,p){const n=Math.round(txt.length*clamp(p));return txt.slice(0,n)}
+function CAP(txt,t,a=1.1,dur=1.6){if(t<a)return '';const p=P(t,a,a+dur),blink=(Math.floor(t*3)%2===0)||p<1;
+ return `<div class="cap"><span>${TY(txt,p)}${blink?'<i class="cur"></i>':''}</span></div>`}
+function CHIP(html,plain,t,a,style,red){if(t<a)return '';const p=P(t,a,a+.5),e=eo(p);
+ return `<div class="chip" style="${style};clip-path:inset(0 ${(1-e)*100}% 0 0);${red?'border-color:#D0505C':''}">${html}</div>`}
+
+// ===== графика =====
+const DEFS=`<defs>
+<radialGradient id="rbc" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#4A1C22"/><stop offset=".5" stop-color="#8A3440"/><stop offset=".82" stop-color="#C85A66"/><stop offset=".93" stop-color="#E0909A"/><stop offset="1" stop-color="#E0909A" stop-opacity="0"/></radialGradient>
+<radialGradient id="cyto" cx="50%" cy="45%" r="55%"><stop offset="0" stop-color="#3C4652" stop-opacity=".9"/><stop offset=".75" stop-color="#2B323B" stop-opacity=".85"/><stop offset="1" stop-color="#89AAD1" stop-opacity=".55"/></radialGradient>
+<radialGradient id="cytoR" cx="50%" cy="45%" r="55%"><stop offset="0" stop-color="#3E2A2D" stop-opacity=".9"/><stop offset=".75" stop-color="#2A1F21" stop-opacity=".85"/><stop offset="1" stop-color="#C0606A" stop-opacity=".55"/></radialGradient>
+<radialGradient id="nuc" cx="40%" cy="35%" r="70%"><stop offset="0" stop-color="#C5D6EC"/><stop offset=".6" stop-color="#5F84B3"/><stop offset="1" stop-color="#2B3F5E"/></radialGradient>
+<linearGradient id="mito" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#DCE8F6"/><stop offset=".45" stop-color="#89AAD1"/><stop offset="1" stop-color="#4F74A6"/></linearGradient>
+<linearGradient id="mitoIn" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#A9C2E2"/><stop offset="1" stop-color="#2F4C78"/></linearGradient>
+<linearGradient id="mitoG" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#7c8794"/><stop offset="1" stop-color="#3a3f4a"/></linearGradient>
+<radialGradient id="spark"><stop offset="0" stop-color="#fff"/><stop offset=".25" stop-color="#DCE8F6"/><stop offset="1" stop-color="#89AAD1" stop-opacity="0"/></radialGradient>
+<radialGradient id="rad"><stop offset="0" stop-color="#fff"/><stop offset=".25" stop-color="#D0505C"/><stop offset="1" stop-color="#D0505C" stop-opacity="0"/></radialGradient>
+<radialGradient id="smear" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#F4F7FB"/><stop offset=".8" stop-color="#DCE6F2"/><stop offset="1" stop-color="#A9BCD4"/></radialGradient>
+<linearGradient id="scanG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#89AAD1" stop-opacity="0"/><stop offset=".85" stop-color="#89AAD1" stop-opacity=".2"/><stop offset="1" stop-color="#89AAD1" stop-opacity=".65"/></linearGradient>
+<linearGradient id="blood" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#4A1C22"/><stop offset=".5" stop-color="#A33E4A"/><stop offset="1" stop-color="#4A1C22"/></linearGradient>
+<linearGradient id="glass" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#fff" stop-opacity=".28"/><stop offset=".2" stop-color="#fff" stop-opacity=".05"/><stop offset=".8" stop-color="#fff" stop-opacity=".03"/><stop offset="1" stop-color="#fff" stop-opacity=".2"/></linearGradient>
+<filter id="glowS" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="6" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+<filter id="soft"><feGaussianBlur stdDeviation="2"/></filter>
+<filter id="b6" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="6"/></filter>
+<filter id="b16" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="16"/></filter>
+<filter id="b30" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="30"/></filter>
+<filter id="mblur" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="3 20"/></filter>
+</defs>`;
+function rbc(x,y,r,rot,f,op=1){return `<g transform="translate(${x},${y}) rotate(${rot}) scale(1,.8)" ${f?`filter="url(#${f})"`:''} opacity="${op}"><circle r="${r}" fill="url(#rbc)"/><ellipse cx="${-r*.1}" cy="${-r*.12}" rx="${r*.4}" ry="${r*.33}" fill="#3A161B" opacity=".55"/><path d="M${-r*.75} ${-r*.35} A${r*.82} ${r*.82} 0 0 1 ${r*.3} ${-r*.76}" stroke="#F0C2C7" stroke-width="${r*.06}" fill="none" opacity=".55" stroke-linecap="round"/></g>`}
+function mito(x,y,s,rot,grey,op=1){const w=150,h=60;let d=`M${-w+28} 0`;const n=10,st=(2*w-56)/n;for(let k=0;k<n;k++){const xx=-w+28+k*st,yy=k%2?44:-44;d+=` C${xx+st*.1} ${yy},${xx+st*.4} ${yy},${xx+st*.5} ${yy} S${xx+st*.9} 0,${xx+st} 0`}
+ return `<g transform="translate(${x},${y}) rotate(${rot}) scale(${s})" opacity="${op}" ${grey?'':'filter="url(#glowS)"'}>
+ ${grey?'':`<ellipse rx="${w+30}" ry="${h+30}" fill="#89AAD1" opacity=".35" filter="url(#b16)"/>`}
+ <ellipse rx="${w}" ry="${h}" fill="url(#${grey?'mitoG':'mito'})" stroke="${grey?'#9aa3ad':'#EEF4FB'}" stroke-width="4"/>
+ <ellipse rx="${w-14}" ry="${h-13}" fill="${grey?'#2c3038':'url(#mitoIn)'}"/>
+ <path d="${d}" fill="none" stroke="${grey?'#8a929c':'#F4F8FD'}" stroke-width="6" stroke-linecap="round"/>
+ <ellipse cx="${-w*.3}" cy="${-h*.55}" rx="${w*.45}" ry="${h*.14}" fill="#fff" opacity="${grey?.08:.25}"/></g>`}
+function sparksA(cx,cy,n,sp,t,sd,rate=.45,amp=1){let o='';for(let k=0;k<n;k++){const ph=H(k+sd),a=H(k*3.1+sd)*6.283,f=fr(t*rate+ph),d=sp*(.15+f*.95),r=(5+H(k*7+sd)*14)*amp;
+ o+=`<circle cx="${cx+Math.cos(a)*d}" cy="${cy+Math.sin(a)*d}" r="${r}" fill="url(#spark)" opacity="${Math.sin(Math.PI*f)}"/>`}return o}
+function dust(n,col,t,sd,maxr=4,vy=-12){let o='';for(let k=0;k<n;k++){const x=H(k+sd)*1080+Math.sin(t*.5+k)*10,y=fr(H(k*2+sd)+t*vy/1920)*1920;o+=`<circle cx="${x}" cy="${y}" r="${1+H(k*5+sd)*maxr}" fill="${col}" opacity="${.15+H(k*9+sd)*.5}"/>`}return o}
+function cell(cx,cy,R,t,red){
+ const col=red?'#E39AA2':'#B9CDE6',col2=red?'#E39AA2':'#DCE8F6';
+ let mem='';for(let k=0;k<150;k++){const a=k/150*6.283+t*.06;mem+=`<circle cx="${cx+Math.cos(a)*R}" cy="${cy+Math.sin(a)*R}" r="5" fill="${col}" opacity=".8"/>`}
+ let er='';for(let k=0;k<5;k++){const y=cy+110+k*22,ph=Math.sin(t*1.2+k)*6;er+=`<path d="M${cx-60} ${y+ph} q 30 -18 60 0 t 60 0 t 60 0 t 60 0" stroke="${red?'#B9707A':'#89AAD1'}" stroke-width="5" fill="none" opacity=".35"/>`}
+ let ves='';for(let k=0;k<22;k++){const a=H(k+40)*6.283+t*.05*(k%2?1:-1),d=R*(.2+H(k+90)*.7);ves+=`<circle cx="${cx+Math.cos(a)*d}" cy="${cy+Math.sin(a)*d}" r="${5+H(k+7)*12}" fill="none" stroke="${red?'#E8A7AE':'#B9CDE6'}" stroke-width="3" opacity=".3"/>`}
+ const nb=1+Math.sin(t*2)*.015;
+ return `<circle cx="${cx}" cy="${cy}" r="${R+60}" fill="${red?'#D0505C':'#89AAD1'}" opacity=".16" filter="url(#b30)"/>
+ <circle cx="${cx}" cy="${cy}" r="${R}" fill="url(#${red?'cytoR':'cyto'})"/>
+ <circle cx="${cx}" cy="${cy}" r="${R+9}" fill="none" stroke="${col2}" stroke-width="3" opacity=".6"/>
+ <circle cx="${cx}" cy="${cy}" r="${R-9}" fill="none" stroke="${col2}" stroke-width="3" opacity=".45"/>${mem}${er}${ves}
+ <g transform="translate(${cx+60},${cy+30}) scale(${nb})"><circle r="125" fill="url(#nuc)" opacity="${red?.55:1}" ${red?'':'filter="url(#glowS)"'}/>
+ <circle cx="30" cy="-20" r="34" fill="#EEF4FB" opacity=".55"/></g>`}
+function callout(x,y,lx,ly,p,col='#89AAD1'){if(p<=0)return '';const ex2=lx+(lx>x?60:-60);
+ return `<g><circle cx="${x}" cy="${y}" r="${10+ (1-p)*30}" fill="none" stroke="${col}" stroke-width="3" opacity="${p}"/><circle cx="${x}" cy="${y}" r="3" fill="${col}"/>
+ <polyline points="${x},${y} ${lx},${ly} ${ex2},${ly}" fill="none" stroke="${col}" stroke-width="2.5" pathLength="1" stroke-dasharray="1" stroke-dashoffset="${1-eo(p)}"/></g>`}
+function granulo(x,y,r,sd){let g='';for(let k=0;k<45;k++){const a=H(k+sd)*6.283,d=H(k*3+sd)*r*.85;g+=`<circle cx="${Math.cos(a)*d}" cy="${Math.sin(a)*d}" r="${2+H(k*5+sd)*3}" fill="#7D9CC6" opacity=".75"/>`}
+ return `<g transform="translate(${x},${y}) rotate(${H(sd)*360})"><circle r="${r}" fill="#E3ECF7" stroke="#A9C2E2" stroke-width="3"/>${g}<g fill="#34507A" filter="url(#soft)">
+ <ellipse cx="${-r*.4}" cy="${-r*.1}" rx="${r*.26}" ry="${r*.2}"/><ellipse cx="${r*.04}" cy="${r*.24}" rx="${r*.25}" ry="${r*.19}"/><ellipse cx="${r*.43}" cy="${-r*.18}" rx="${r*.22}" ry="${r*.18}"/>
+ <path d="M${-r*.4} ${-r*.1} Q${-r*.16} ${r*.28} ${r*.04} ${r*.24} Q${r*.3} ${r*.1} ${r*.43} ${-r*.18}" stroke="#34507A" stroke-width="${r*.09}" fill="none"/></g></g>`}
+function gauge(cx,cy,r,p,col,label,val,rot=0){return `<g><circle cx="${cx}" cy="${cy}" r="${r}" fill="rgba(0,0,0,.35)" stroke="rgba(255,255,255,.14)" stroke-width="14"/>
+ <circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="${col}" stroke-width="14" stroke-linecap="round" stroke-dasharray="${2*Math.PI*r*clamp(p)} 9999" transform="rotate(-90 ${cx} ${cy})" style="filter:drop-shadow(0 0 16px ${col})"/>
+ <g transform="rotate(${rot} ${cx} ${cy})">${Array.from({length:60},(_,k)=>{const a=k/60*6.283;return `<line x1="${cx+Math.cos(a)*(r+20)}" y1="${cy+Math.sin(a)*(r+20)}" x2="${cx+Math.cos(a)*(r+(k%5?28:40))}" y2="${cy+Math.sin(a)*(r+(k%5?28:40))}" stroke="rgba(255,255,255,${k%5?.3:.6})" stroke-width="2"/>`}).join('')}</g>
+ ${label?`<text x="${cx}" y="${cy-r*.32}" text-anchor="middle" font-family="JetBrains Mono" font-weight="700" font-size="${r*.14}" fill="rgba(255,255,255,.6)" letter-spacing="3">${label}</text>
+ <text x="${cx}" y="${cy+r*.2}" text-anchor="middle" font-family="JetBrains Mono" font-weight="800" font-size="${r*.48}" fill="#fff">${val}</text>`:''}</g>`}
+
+// ===== HUD =====
+function hud(i,T,col='#89AAD1'){
+ const rem=Math.max(0,TOT-T),fn=Math.floor(T*30),rs=Math.ceil(rem-.001);
+ const ticks=Array.from({length:61},(_,k)=>`<line x1="${70+k*15.67}" y1="${k%5?1818:1808}" x2="${70+k*15.67}" y2="1828" stroke="rgba(255,255,255,${k%5?.25:.5})" stroke-width="2"/>`).join('');
+ const r=52,cx=966,cy=232;
+ const ring=`<circle cx="${cx}" cy="${cy}" r="${r}" fill="rgba(0,0,0,.4)" stroke="rgba(255,255,255,.18)" stroke-width="3"/>
+  <circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="${col}" stroke-width="7" stroke-linecap="round" stroke-dasharray="${2*Math.PI*r*rem/TOT} 9999" transform="rotate(-90 ${cx} ${cy})" style="filter:drop-shadow(0 0 10px ${col})"/>
+  ${Array.from({length:24},(_,k)=>{const a=k/24*6.283;return `<line x1="${cx+Math.cos(a)*(r+12)}" y1="${cy+Math.sin(a)*(r+12)}" x2="${cx+Math.cos(a)*(r+(k%6?18:26))}" y2="${cy+Math.sin(a)*(r+(k%6?18:26))}" stroke="rgba(255,255,255,.4)" stroke-width="2"/>`}).join('')}`;
+ const cross=(x,y)=>`<g transform="translate(${x},${y})" stroke="rgba(255,255,255,.7)" stroke-width="2.5" fill="none"><circle r="16"/><line x1="-28" y1="0" x2="-8" y2="0"/><line x1="8" y1="0" x2="28" y2="0"/><line x1="0" y1="-28" x2="0" y2="-8"/><line x1="0" y1="8" x2="0" y2="28"/><circle r="3" fill="#fff"/></g>`;
+ const corner=(x,y,sx,sy)=>`<path d="M${x} ${y+sy*44} L${x} ${y} L${x+sx*44} ${y}" stroke="rgba(255,255,255,.55)" stroke-width="3" fill="none"/>`;
+ const c1x=150+Math.sin(T*.7)*40+H(i)*700,c1y=900+Math.cos(T*.5)*120+H(i+3)*500;
+ const blinkRec=Math.floor(T*2)%2===0;
+ const prog=T/TOT*940;
+ return `<div class="hud"><svg class="L" width="1080" height="1920">
+  ${corner(40,40,1,1)}${corner(1040,40,-1,1)}${corner(40,1880,1,-1)}${corner(1040,1880,-1,-1)}
+  <line x1="70" y1="1818" x2="1010" y2="1818" stroke="rgba(255,255,255,.22)" stroke-width="2"/>${ticks}
+  <rect x="70" y="1790" width="${prog}" height="5" fill="${col}"/><rect x="${70+prog-2}" y="1780" width="4" height="54" fill="#fff"/>
+  ${ring}${cross(clamp(c1x,90,990),clamp(c1y,700,1600))}
+  <g fill="rgba(255,255,255,.35)">${Array.from({length:9},(_,k)=>`<rect x="58" y="${820+k*26}" width="${k%3?10:22}" height="3"/>`).join('')}<rect x="52" y="${820+fr(T*.3)*208}" width="30" height="4" fill="${col}"/></g>
+ </svg>
+ <div class="p" style="left:70px;top:72px"><span class="dot" style="opacity:${blinkRec?1:.25}"></span>ЗАП 00:00:${pad(T)}:${pad(fn%30)}</div>
+ <div class="p" style="left:0;right:0;top:124px;text-align:center;font-size:18px;opacity:.75">${TOPS[i]}</div>
+ <div class="p" style="left:922px;top:216px;width:88px;text-align:center;font-size:24px;color:#fff;font-weight:800">${pad(Math.floor(rs/60))}:${pad(rs%60)}</div>
+ <div class="p" style="left:910px;top:300px;width:112px;text-align:center;font-size:15px">осталось</div>
+ <div class="p" style="right:70px;top:74px">КАДР ${pad(fn,4)} / ${Math.round(TOT*30)}</div>
+ <div class="p" style="left:70px;top:1748px">${pad(i+1)} / ${pad(SC.length)} — ${NAMES[i]}</div>
+ <div class="p" style="right:70px;top:1748px">1080 × 1920 · 30 К/С</div>
+ <div class="p" style="left:70px;top:1846px;font-size:17px;opacity:.6">АСЫЛ АЛМАСОВИЧ · ВРАЧ-СТОМАТОЛОГ</div>
+ <div class="p" style="right:70px;top:1846px;font-size:17px;opacity:.6">РУБРИКА · ЗДОРОВЫЕ ЗУБЫ</div></div>`}
+
+// ===== сцены: кариес (стоматолог Асыл Алмасович) =====
+// время слова в сцене i (локальное): первое слово, начинающееся с pre
+function WT(i,pre,fb=0){for(const s of TL.subs){if(s.scene!==i||!s.words)continue;for(const w of s.words){if(w.w.toLowerCase().replace(/ё/g,'е').replace(/[^а-я]/g,'').startsWith(pre))return w.s-SC[i][0]}}return fb}
+const ENV=k=>TL.env[clamp(Math.floor(k*30),0,TL.env.length-1)]||0;
+const S=[];
+
+// ---------- зуб в разрезе (локальные координаты: коронка сверху y≈-425, верхушки корней y≈440) ----------
+const T_OUT='M-200,-60 C-215,-200 -200,-330 -150,-390 C-120,-425 -75,-420 -50,-395 C-25,-375 -10,-370 0,-372 C10,-370 25,-375 50,-395 C75,-420 120,-425 150,-390 C200,-330 215,-200 200,-60 C195,60 175,250 150,420 C140,455 105,455 95,420 C80,300 60,180 30,120 C15,100 -15,100 -30,120 C-60,180 -80,300 -95,420 C-105,455 -140,455 -150,420 C-175,250 -195,60 -200,-60 Z';
+const T_ENAMEL='M-200,-60 C-215,-200 -200,-330 -150,-390 C-120,-425 -75,-420 -50,-395 C-25,-375 -10,-370 0,-372 C10,-370 25,-375 50,-395 C75,-420 120,-425 150,-390 C200,-330 215,-200 200,-60 C175,-190 165,-290 130,-340 C105,-370 75,-365 50,-345 C25,-330 -25,-330 -50,-345 C-75,-365 -105,-370 -130,-340 C-165,-290 -175,-190 -200,-60 Z';
+const T_PULP='M-95,-200 C-100,-250 -70,-270 -50,-250 C-30,-235 30,-235 50,-250 C70,-270 100,-250 95,-200 C92,-120 80,-60 70,0 C75,150 110,300 122,420 L118,428 C95,300 60,170 40,80 C20,40 -20,40 -40,80 C-60,170 -95,300 -118,428 L-122,420 C-110,300 -75,150 -70,0 C-80,-60 -92,-120 -95,-200 Z';
+const NERVE_L='M-60,-215 C-70,-150 -66,-60 -55,20 C-62,150 -90,300 -112,420';
+const NERVE_R='M60,-215 C70,-150 66,-60 55,20 C62,150 90,300 112,420';
+const VES_L='M-40,-225 C-52,-140 -50,-60 -45,25 C-55,150 -80,300 -104,424';
+const VES_R='M40,-225 C52,-140 50,-60 45,25 C55,150 80,300 104,424';
+const surfY=x=>{const a=Math.min(1,Math.abs(x)/75);return -372-40*Math.pow(a,1.5)};
+function lesionPath(L,W,ph){if(L<=1)return '';const rx=W/2,n=24;let d=`M${-rx},${surfY(-rx)+2}`;
+ for(let k=0;k<=n;k++){const a=Math.PI*k/n,wob=1+.13*Math.sin(5*a+1.3+ph*.2)+.06*Math.sin(11*a);
+  d+=` L${(-Math.cos(a)*rx*wob).toFixed(1)},${(-372+Math.sin(a)*L*(1+.08*Math.sin(7*a+ph*.3))).toFixed(1)}`}
+ for(let k=6;k>=-6;k--){const x=rx*k/6;d+=` L${x.toFixed(1)},${(surfY(x)-4).toFixed(1)}`}return d+'Z'}
+const TDEFS=`<defs>
+<linearGradient id="enG" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFFFFF"/><stop offset=".6" stop-color="#EEF3FA"/><stop offset="1" stop-color="#C9D8EB"/></linearGradient>
+<linearGradient id="deG" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#F1E8D8"/><stop offset="1" stop-color="#CDBFA8"/></linearGradient>
+<linearGradient id="puG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#E8A7AE"/><stop offset="1" stop-color="#B9707A"/></linearGradient>
+<linearGradient id="puR" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FF6B78"/><stop offset="1" stop-color="#C0404E"/></linearGradient>
+<radialGradient id="leG" cx="50%" cy="20%" r="80%"><stop offset="0" stop-color="#1E1611"/><stop offset=".6" stop-color="#3B2A20"/><stop offset="1" stop-color="#7A5A40"/></radialGradient>
+<radialGradient id="infG"><stop offset="0" stop-color="#FF5A68" stop-opacity=".95"/><stop offset=".45" stop-color="#D0505C" stop-opacity=".55"/><stop offset="1" stop-color="#D0505C" stop-opacity="0"/></radialGradient>
+<linearGradient id="boneG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6E6A66"/><stop offset="1" stop-color="#3A3836" stop-opacity="0"/></linearGradient>
+<linearGradient id="gumG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#D88E98"/><stop offset="1" stop-color="#A9606B"/></linearGradient>
+<clipPath id="tclip"><path d="${T_OUT}"/></clipPath>
+<filter id="tglow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="10" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+<filter id="tsoft"><feGaussianBlur stdDeviation="3"/></filter>
+<filter id="tb20" x="-80%" y="-80%" width="260%" height="260%"><feGaussianBlur stdDeviation="20"/></filter>
+</defs>`;
+const ROW=[-900,-450,450,900],ALLX=[-900,-450,0,450,900];
+let BONE='',BONE1='';(function(){for(let k=0;k<620;k++){const x=-1180+H(k+700)*2360,y=30+H(k+800)*500;if(ALLX.some(c=>Math.abs(x-c)<215&&y<440&&!(Math.abs(x-c)<30&&y>120)))continue;
+ const e=`<ellipse cx="${x.toFixed(0)}" cy="${y.toFixed(0)}" rx="${(4+H(k+900)*12).toFixed(1)}" ry="${(3+H(k+950)*8).toFixed(1)}" fill="none" stroke="#8C8782" stroke-width="2" opacity="${(.25+H(k)*.4).toFixed(2)}"/>`;BONE+=e;if(Math.abs(x)<760&&!(Math.abs(x)<215&&y<440&&!(Math.abs(x)<30&&y>120)))BONE1+=e}
+ for(let k=0;k<380;k++){const x=-740+H(k+700)*1480,y=30+H(k+800)*500;if(Math.abs(x)<215&&y<440&&!(Math.abs(x)<30&&y>120))continue;}})();
+function healthy(dx){return `<g transform="translate(${dx},0)"><path d="${T_OUT}" fill="url(#deG)" stroke="#E9DFCC" stroke-width="3"/><path d="${T_PULP}" fill="url(#puG)"/>
+ <g opacity=".5"><path d="${NERVE_L}" stroke="#B9CDE6" stroke-width="3" fill="none"/><path d="${NERVE_R}" stroke="#B9CDE6" stroke-width="3" fill="none"/><path d="${VES_L}" stroke="#9E3443" stroke-width="3" fill="none"/><path d="${VES_R}" stroke="#9E3443" stroke-width="3" fill="none"/></g>
+ <path d="${T_ENAMEL}" fill="url(#enG)" stroke="#FFFFFF" stroke-width="3"/><path d="M-140,-370 C-100,-405 -70,-400 -55,-385" stroke="#fff" stroke-width="10" fill="none" opacity=".55" stroke-linecap="round"/><path d="${T_OUT}" fill="#1B1B1B" opacity=".16"/></g>`}
+let GUM='';(function(){let d='M-1200,70 L-1200,-60';for(let x=-1200;x<=1200;x+=10){let b=0;for(const c of [-1125,-675,-225,225,675,1125])b=Math.max(b,Math.exp(-Math.pow((x-c)/48,2)));d+=` L${x},${(-78-80*b).toFixed(1)}`}GUM=d+' L1200,70 Z'})();
+function bact(cx,cy,n,spread,t,sd,op){let o='';for(let k=0;k<n;k++){const a=H(k+sd)*6.283+t*(.3+H(k+sd+9)*.5)*(k%2?1:-1),r=spread*(.35+H(k*3+sd)*.75),x=cx+Math.cos(a)*r,y=cy+Math.abs(Math.sin(a))*r*.8-8,rot=(a*57)%360;
+ o+=`<g transform="translate(${x.toFixed(1)},${y.toFixed(1)}) rotate(${rot.toFixed(0)})" opacity="${op}"><rect x="-9" y="-4" width="18" height="8" rx="4" fill="#C9D86A" stroke="#E8F2A0" stroke-width="1.5"/></g>`}return `<g filter="url(#glowS)">${o}</g>`}
+// o: L,W — кариес; bact — бактерии; inflam — воспаление пульпы; pain — боль; infect — инфекция за корнем; sens — волны чувствительности; nerve — подсветка нервов/сосудов; fill — пломба
+function tooth(o,t){const ph=t;let s='';
+ if(o.row!==false){s+=`<rect x="-1200" y="10" width="2400" height="560" fill="url(#boneG)"/><g opacity=".9">${BONE}</g><path d="${GUM}" fill="url(#gumG)" opacity=".95"/>${ROW.map(healthy).join('')}`}else{
+ s+=`<rect x="-760" y="10" width="1520" height="560" fill="url(#boneG)"/><g opacity=".9">${BONE1}</g>`;
+ s+=`<path d="M-760,-20 L-340,-20 C-300,-24 -250,-70 -210,-78 L210,-78 C250,-70 300,-24 340,-20 L760,-20 L760,70 L-760,70 Z" fill="url(#gumG)" opacity=".95"/>`}
+ if(o.infect>0){const r=40+o.infect*190,pul=1+.06*Math.sin(t*5);
+  s+=`<circle cx="-120" cy="440" r="${r*pul}" fill="url(#infG)" filter="url(#tb20)"/><circle cx="120" cy="440" r="${r*pul}" fill="url(#infG)" filter="url(#tb20)"/>
+  <circle cx="-120" cy="450" r="${18+o.infect*30}" fill="#F3D88A" opacity="${o.infect*.55}" filter="url(#tsoft)"/><circle cx="120" cy="450" r="${18+o.infect*30}" fill="#F3D88A" opacity="${o.infect*.55}" filter="url(#tsoft)"/>`}
+ s+=`<path d="${T_OUT}" fill="url(#deG)" stroke="#E9DFCC" stroke-width="3"/>`;
+ // дентинные трубочки
+ s+=`<g clip-path="url(#tclip)" opacity=".18">${Array.from({length:22},(_,k)=>{const x=-180+k*17;return `<path d="M${x},-330 Q${x+8},-200 ${x*0.6},-40" stroke="#9C8D74" stroke-width="1.5" fill="none"/>`}).join('')}</g>`;
+ const red=clamp(o.inflam||0),pp=(o.pain||0)*(.5+.5*Math.sin(t*9));
+ s+=`<path d="${T_PULP}" fill="url(#puG)"/>`;
+ if(red>0)s+=`<path d="${T_PULP}" fill="url(#puR)" opacity="${red*(.75+.25*Math.sin(t*6))}" ${red>.3?'filter="url(#tglow)"':''}/>`;
+ const nv=clamp(o.nerve||0),gl=nv>0||red>0;
+ s+=`<g ${gl?'filter="url(#glowS)"':''} opacity="${.55+.45*Math.max(nv,red)}"><path d="${NERVE_L}" stroke="#B9CDE6" stroke-width="${3+nv*2}" fill="none"/><path d="${NERVE_R}" stroke="#B9CDE6" stroke-width="${3+nv*2}" fill="none"/>
+  <path d="${VES_L}" stroke="#9E3443" stroke-width="${3+nv*2}" fill="none"/><path d="${VES_R}" stroke="#9E3443" stroke-width="${3+nv*2}" fill="none"/></g>`;
+ s+=`<path d="${T_ENAMEL}" fill="url(#enG)" stroke="#FFFFFF" stroke-width="3"/>`;
+ s+=`<path d="M-140,-370 C-100,-405 -70,-400 -55,-385" stroke="#fff" stroke-width="10" fill="none" opacity=".55" stroke-linecap="round"/>`;
+ if(o.L>1){const lp=lesionPath(o.L,o.W,ph);
+  if(o.L<45)s+=`<g clip-path="url(#tclip)"><path d="${lesionPath(o.L+14,o.W+34,ph)}" fill="#FFFFFF" opacity=".75" filter="url(#tsoft)"/></g>`;
+  s+=`<g clip-path="url(#tclip)"><path d="${lesionPath(o.L+22,o.W+40,ph)}" fill="#8A6A50" opacity=".35" filter="url(#tsoft)"/><path d="${lp}" fill="url(#leG)" stroke="#5A4230" stroke-width="2"/></g>`}
+ if(o.fill>0)s+=`<g clip-path="url(#tclip)"><path d="${lesionPath(40,70,0)}" fill="#B9CDE6" stroke="#fff" stroke-width="3" opacity="${o.fill}"/></g>`;
+ if(o.bact>0)s+=bact(0,-372+Math.max(10,o.L*.85),Math.round(8+o.bact*16),Math.max(30,o.W*.6),t,o.L>100?40:10,clamp(o.bact));
+ if(o.sens>0){for(let k=0;k<3;k++){const f=fr(t*1.4+k/3),y0=-372+o.L,y1=-235;const y=lerp(y0,y1,f);
+  s+=`<path d="M-40,${y.toFixed(1)} q10,-12 20,0 t20,0 t20,0 t20,0" stroke="#FFFFFF" stroke-width="4" fill="none" opacity="${(Math.sin(Math.PI*f)*o.sens).toFixed(2)}" filter="url(#glowS)"/>`}}
+ if(pp>0){for(let k=0;k<3;k++){const f=fr(t*1.2+k/3);s+=`<ellipse cx="0" cy="-200" rx="${60+f*260}" ry="${40+f*180}" fill="none" stroke="#FF5A68" stroke-width="${6-f*4}" opacity="${((1-f)*o.pain).toFixed(2)}"/>`}
+  s+=`<g fill="#FF5A68" opacity="${pp}" filter="url(#glowS)"><path d="M-260,-330 l40,-10 l-25,40 l45,-8 l-70,70 l20,-50 l-35,6 Z"/><path d="M230,-300 l40,-6 l-28,36 l42,-4 l-66,62 l20,-46 l-34,4 Z"/></g>`}
+ return s}
+const VIEW=(fx,fy,z,sy)=>({fx,fy,z,sy});
+const LV=(a,b,p)=>VIEW(lerp(a.fx,b.fx,p),lerp(a.fy,b.fy,p),lerp(a.z,b.z,p),lerp(a.sy,b.sy,p));
+const VT=v=>`translate(${(540-v.fx*v.z).toFixed(1)},${(v.sy-v.fy*v.z).toFixed(1)}) scale(${v.z.toFixed(4)})`;
+const TS=(v,x,y)=>[540+(x-v.fx)*v.z,v.sy+(y-v.fy)*v.z];
+const V_BASE=VIEW(0,55,.95,1150),V_CROWN=VIEW(0,-320,1.55,1060),V_DENT=VIEW(0,-250,1.3,1080),V_PULP=VIEW(0,-110,1.05,1110),V_PAIN=VIEW(0,-230,1.45,1070),V_ROOT=VIEW(0,100,.9,1190);
+// прогресс кариеса по абсолютному времени
+function caries(T){const s1=SC[1][0],s2=SC[2][0],s3=SC[3][0];
+ const a1=s1+WT(1,'бактер',1.5),b1=s1+WT(1,'зуба',4)+.6,a2=s2+WT(2,'проника',1),b2=s2+WT(2,'дентин',3)+.8,a3=s3+WT(3,'бактер',2),b3=s3+WT(3,'пульп',3.5)+.4;
+ let L=0,W=0;
+ if(T>=a1){const p=eio(P(T,a1,b1));L=lerp(0,34,p);W=lerp(10,46,p)}
+ if(T>=a2){const p=eio(P(T,a2,b2));L=lerp(34,105,p);W=lerp(46,120,p)}
+ if(T>=a3){const p=eio(P(T,a3,b3));L=lerp(105,150,p);W=lerp(120,138,p)}
+ return {L,W}}
+function callTag(v,lx,ly,sx,sy2,label,p,col='#89AAD1'){if(p<=0)return '';const [x,y]=TS(v,lx,ly);const e=eo(p);
+ const L=sx<540,wE=label.length*15+62,end=L?60+wE:1020-wE,elb=L?end+40:end-40;
+ return `<svg class="L" width="1080" height="1920" style="z-index:6"><circle cx="${x}" cy="${y}" r="9" fill="none" stroke="${col}" stroke-width="3" opacity="${e}"/><circle cx="${x}" cy="${y}" r="3" fill="${col}"/>
+ <polyline points="${x},${y} ${elb},${sy2} ${end},${sy2}" fill="none" stroke="${col}" stroke-width="2.5" pathLength="1" stroke-dasharray="1" stroke-dashoffset="${1-e}"/></svg>
+ <div class="chip" style="${L?'left:60px':'right:60px'};top:${sy2-26}px;padding:8px 14px;font-size:22px;clip-path:inset(0 ${L?(1-e)*100:0}% 0 ${L?0:(1-e)*100}%);border-color:${col}"><em style="color:${col}">●</em> ${label}</div>`}
+function toothSvg(v,o,t,extra=''){return `<svg class="L" width="1080" height="1920">${DEFS}${TDEFS}${extra}<g transform="${VT(v)}">${tooth(o,t)}</g></svg>`}
+
+// ---------- 0: аватар ----------
+S[0]=(t,d)=>{const ts=WT(0,'почему',4.2)-.35,sh=eio(P(t,ts,ts+.8)),rev=eo(P(t,.0,.9));
+ const big={x:110,y:330,w:860,h:960,r:44},sm={x:70,y:175,w:170,h:170,r:85};
+ const x=lerp(big.x,sm.x,sh),y=lerp(big.y,sm.y,sh),w=lerp(big.w,sm.w,sh),h=lerp(big.h,sm.h,sh),r=lerp(big.r,sm.r,sh);
+ const zoom=1.04+.05*(t/d),e=ENV(SC[0][0]+t);
+ const bars=Array.from({length:28},(_,k)=>{const hh=6+e*70*(.35+.65*Math.abs(Math.sin(k*1.7+t*11+H(k)*6)));return `<rect x="${k*22}" y="${-hh/2}" width="10" height="${hh}" rx="5" fill="#89AAD1" opacity="${.5+.5*e}"/>`}).join('');
+ const tp=eio(P(t,ts+.2,ts+1.0));
+ const tv=VIEW(0,55,.78,1240);
+ return `${toothSvg(tv,{L:0,W:0},t)}<div class="over" style="background:linear-gradient(180deg,rgba(27,27,27,${1-tp*.55}) 0%,rgba(27,27,27,${1-tp*.9}) 60%);z-index:1"></div>
+ <div style="position:absolute;z-index:4;left:${x}px;top:${y}px;width:${w}px;height:${h}px;border-radius:${r}px;overflow:hidden;border:3px solid rgba(137,170,209,${.5+.4*sh});box-shadow:0 0 ${40+60*e}px rgba(137,170,209,${.25+.35*e});opacity:${clamp(rev*1.3)}">
+  <div style="position:absolute;inset:0;background:url(avatar.png) center 22%/cover;transform:scale(${zoom});filter:blur(${(1-rev)*16}px)"></div>
+  ${rev<1?`<div style="position:absolute;left:0;right:0;top:${rev*100}%;height:8px;background:#89AAD1;box-shadow:0 0 30px #89AAD1"></div>`:''}
+ </div>
+ ${sh<.5?`<svg class="L" width="1080" height="1920" style="z-index:5;opacity:${1-sh*2}">${[[110,330,1,1],[970,330,-1,1],[110,1290,1,-1],[970,1290,-1,-1]].map(c=>`<path d="M${c[0]-14*c[2]} ${c[1]+60*c[3]} L${c[0]-14*c[2]} ${c[1]-14*c[3]} L${c[0]+60*c[2]} ${c[1]-14*c[3]}" stroke="#89AAD1" stroke-width="5" fill="none"/>`).join('')}</svg>`:''}
+ <div class="T" style="top:${lerp(1330,205,sh)}px;${sh>0?`left:${lerp(0,260,sh)}px;text-align:${sh>.5?'left':'center'}`:''}">${sh<.5?W('Асыл Алмасович',64,P(t,.5,1.0)):`<span class="sm" style="font-size:30px">Асыл Алмасович</span>`}</div>
+ <div class="T" style="top:${lerp(1420,249,sh)}px;${sh>0?`left:${lerp(0,260,sh)}px;text-align:${sh>.5?'left':'center'}`:''}">${sh<.5?BLK('врач-стоматолог',46,P(t,.9,1.3)):`<span class="m" style="font-size:22px;color:var(--lime)">врач-стоматолог</span>`}</div>
+ <svg class="L" width="1080" height="1920" style="z-index:5;opacity:${1-sh}"><g transform="translate(${540-28*22/2},1550)">${bars}</g></svg>
+ <div class="T" style="top:430px;opacity:${tp}">${W('Кариес',150,P(t,WT(0,'кариес',5)-.15,WT(0,'кариес',5)+.4))}</div>
+ <div class="T" style="top:610px;opacity:${tp}">${BLK('серьёзная проблема?',56,P(t,WT(0,'серьезн',6)-.1,WT(0,'серьезн',6)+.35))}</div>`};
+
+// ---------- бейдж врача (сцены 1–7) ----------
+function badge(T){const e=ENV(T);return `<div style="position:absolute;z-index:9;left:70px;top:175px;width:170px;height:170px;border-radius:85px;overflow:hidden;border:3px solid rgba(137,170,209,.9);box-shadow:0 0 ${30+60*e}px rgba(137,170,209,${.25+.45*e})"><div style="position:absolute;inset:0;background:url(avatar.png) center 22%/cover"></div></div>
+ <svg class="L" width="1080" height="1920" style="z-index:9"><circle cx="155" cy="260" r="${92+e*14}" fill="none" stroke="#89AAD1" stroke-width="3" opacity="${.15+e*.7}"/></svg>
+ <div style="position:absolute;z-index:9;left:260px;top:205px"><div class="sm" style="font-size:30px">Асыл Алмасович</div><div class="m" style="font-size:22px;color:var(--lime);margin-top:6px">врач-стоматолог</div></div>`}
+
+// ---------- 1: эмаль ----------
+S[1]=(t,d)=>{const T=SC[1][0]+t,c=caries(T),ab=WT(1,'бактер',1.5),v=LV(V_BASE,V_CROWN,eio(P(t,ab-.6,ab+1.2)));
+ const bp=P(t,ab-.1,ab+.5),np=WT(1,'чувств',6);
+ return `${toothSvg(v,{L:c.L,W:c.W,bact:bp},t)}${badge(T)}
+ ${callTag(v,-185,-250,170,880,'ЭМАЛЬ',P(t,.3,.8)*(1-P(t,ab-.8,ab-.4)))}${callTag(v,-120,-120,170,1020,'ДЕНТИН',P(t,.6,1.1)*(1-P(t,ab-.8,ab-.4)))}${callTag(v,60,-180,910,1000,'ПУЛЬПА',P(t,.9,1.4)*(1-P(t,ab-.8,ab-.4)))}
+ ${callTag(v,0,-372+c.L*.5,910,820,'БАКТЕРИИ',P(t,ab+.4,ab+.9),'#C9D86A')}
+ ${CHIP(`<em>БОЛЬ</em> · ${t>np?'НЕ ЧУВСТВУЕТСЯ':'—'}`,'',t,np-.2,'left:60px;top:1440px')}
+ <div class="T" style="top:390px"><span class="m" style="font-size:28px;color:var(--lime)">${TY('этап 01 · эмаль',P(t,0,.6))}</span></div>
+ <div class="T" style="top:440px">${W('Всё начинается',80,P(t,WT(1,'все',.2)-.1,WT(1,'все',.2)+.4))}</div>
+ <div class="T" style="top:545px">${BR('с малого',80,P(t,WT(1,'малого',1)-.1,WT(1,'малого',1)+.5))}</div>`};
+
+// ---------- 2: дентин ----------
+S[2]=(t,d)=>{const T=SC[2][0]+t,c=caries(T),v=LV(V_CROWN,V_DENT,eio(P(t,0,3)));const ap=WT(2,'появля',5.5);
+ const tw=[['холод','ХОЛОДНОЕ','#89AAD1'],['горяч','ГОРЯЧЕЕ','#D0505C'],['сладк','СЛАДКОЕ','#C9B48F']];
+ return `${toothSvg(v,{L:c.L,W:c.W,bact:1,sens:P(t,ap,ap+.5)},t)}${badge(T)}
+ ${callTag(v,-60,-300,150,860,'ДЕНТИН',P(t,WT(2,'дентин',3)-.1,WT(2,'дентин',3)+.4))}
+ ${tw.map((w,k)=>{const a=WT(2,w[0],6+k);return CHIP(`<em style="color:${w[2]}">●</em> ${w[1]}`,'',t,a-.1,`left:${[60,390,720][k]}px;top:1450px;border-color:${w[2]}`)}).join('')}
+ <div class="T" style="top:390px"><span class="m" style="font-size:28px;color:var(--lime)">${TY('этап 02 · дентин',P(t,0,.6))}</span></div>
+ <div class="T" style="top:440px">${W('Глубже',110,P(t,WT(2,'глубже',1.6)-.15,WT(2,'глубже',1.6)+.35))}</div>
+ <div class="T" style="top:580px">${BLK('чувствительность',58,P(t,ap+.3,ap+.8))}</div>`};
+
+// ---------- 3: пульпа ----------
+S[3]=(t,d)=>{const T=SC[3][0]+t,c=caries(T),v=LV(V_DENT,V_PULP,eio(P(t,0,2.2)));const nv=WT(3,'нерв',4.6),sv=WT(3,'сосуд',5.8);
+ return `${toothSvg(v,{L:c.L,W:c.W,bact:1,nerve:Math.max(P(t,nv-.2,nv+.3),0),inflam:P(t,WT(3,'пульп',3)+.2,WT(3,'пульп',3)+1.5)*.35},t)}${badge(T)}
+ ${callTag(v,0,-200,910,820,'ПУЛЬПА',P(t,WT(3,'пульп',3)-.1,WT(3,'пульп',3)+.4),'#E39AA2')}
+ ${callTag(v,-62,60,170,1240,'НЕРВЫ',P(t,nv-.1,nv+.4),'#B9CDE6')}${callTag(v,48,120,910,1330,'СОСУДЫ',P(t,sv-.1,sv+.4),'#D0505C')}
+ <div class="T" style="top:390px"><span class="m" style="font-size:28px;color:var(--lime)">${TY('этап 03 · пульпа',P(t,0,.6))}</span></div>
+ <div class="T" style="top:440px">${W('До нерва',100,P(t,WT(3,'добрат',2.5)-.15,WT(3,'добрат',2.5)+.4))}</div>
+ <div class="T" style="top:570px">${BR('один шаг',70,P(t,WT(3,'пульп',3),WT(3,'пульп',3)+.6),1)}</div>`};
+
+// ---------- 4: пульпит ----------
+S[4]=(t,d)=>{const T=SC[4][0]+t,c=caries(T),v=LV(V_PULP,V_PAIN,eio(P(t,0,1.2)));const pw=WT(4,'пульпит',1),bw=WT(4,'бол',3.5);
+ return `<div class="over" style="background:radial-gradient(90% 60% at 50% 48%,#5A2E33 0%,#2E1A1D 55%,#140C0D 100%);opacity:${P(t,pw-.2,pw+.6)}"></div>
+ ${toothSvg(v,{L:c.L,W:c.W,bact:1,inflam:.4+.6*P(t,pw-.1,pw+.6),pain:P(t,pw,pw+.4)*(.6+.4*P(t,bw-.2,bw+.3)),nerve:1},t)}${badge(T)}
+ ${CHIP(`<em style="color:#FF5A68">⚠</em> ВОСПАЛЕНИЕ ПУЛЬПЫ`,'',t,pw+.3,'left:60px;top:1440px;border-color:#D0505C')}
+ <div class="T" style="top:390px"><span class="m" style="font-size:28px;color:#FF8A95">${TY('этап 04 · воспаление',P(t,0,.6))}</span></div>
+ <div class="T" style="top:440px">${W('Пульпит',130,P(t,pw-.15,pw+.4))}</div>
+ <div class="T" style="top:600px">${BR('сильная боль',76,P(t,WT(4,'сильн',2.8)-.1,WT(4,'сильн',2.8)+.5),1)}</div>`};
+
+// ---------- 5: за пределами корня ----------
+S[5]=(t,d)=>{const T=SC[5][0]+t,c=caries(T),v=LV(V_PAIN,V_ROOT,eio(P(t,0,1.6)));const iw=WT(5,'инфекц',1.7),vw=WT(5,'воспален',5);
+ return `<div class="over" style="background:radial-gradient(90% 60% at 50% 60%,#4A2A2E 0%,#261A1C 55%,#121010 100%);opacity:${.5+.5*P(t,iw,iw+2)}"></div>
+ ${toothSvg(v,{L:c.L,W:c.W,bact:1,inflam:1,pain:.35,nerve:.6,infect:eio(P(t,iw,vw+1.2))},t)}${badge(T)}
+ ${callTag(v,-120,440,170,1500,'ВОСПАЛЕНИЕ ТКАНЕЙ',P(t,vw-.1,vw+.4),'#FF5A68')}${callTag(v,120,330,910,1380,'КОРЕНЬ',P(t,WT(5,'корн',3.5)-.1,WT(5,'корн',3.5)+.4),'#B9CDE6')}
+ <div class="T" style="top:390px"><span class="m" style="font-size:28px;color:#FF8A95">${TY('этап 05 · за пределами корня',P(t,0,.8))}</span></div>
+ <div class="T" style="top:440px">${W('Но и это',90,P(t,-.1,.4))}</div>
+ <div class="T" style="top:555px">${BR('не предел',90,P(t,WT(5,'предел',1)-.1,WT(5,'предел',1)+.5),1)}</div>`};
+
+// ---------- 6: не ждите боли ----------
+S[6]=(t,d)=>{const st=[['ЭМАЛЬ','#89AAD1'],['ДЕНТИН','#89AAD1'],['ПУЛЬПА','#C9B48F'],['ПУЛЬПИТ','#D0505C'],['КОРЕНЬ','#D0505C']];
+ const pr=eio(P(t,.2,2.2)),bl=WT(6,'болет',2.6),x0=130,x1=950;
+ return `<svg class="L" width="1080" height="1920">${DEFS}${dust(60,'#fff',t,31,2)}
+ <line x1="${x0}" y1="1060" x2="${x0+(x1-x0)*pr}" y2="1060" stroke="#89AAD1" stroke-width="8" stroke-linecap="round"/>
+ <line x1="${x0}" y1="1060" x2="${x1}" y2="1060" stroke="rgba(255,255,255,.15)" stroke-width="8" stroke-linecap="round"/>
+ ${st.map((s,k)=>{const x=x0+(x1-x0)*k/4,on=pr>=k/4-.01;return `<circle cx="${x}" cy="1060" r="${on?22:14}" fill="${on?s[1]:'#555'}" stroke="#fff" stroke-width="3" ${on?'filter="url(#glowS)"':''}/>
+  <text x="${x}" y="1130" text-anchor="middle" font-family="JetBrains Mono" font-weight="800" font-size="24" fill="${on?'#fff':'#888'}">${s[0]}</text>`}).join('')}
+ <rect x="${x0-40}" y="1170" width="${(x1-x0)*.25+80}" height="86" rx="14" fill="rgba(137,170,209,.15)" stroke="#89AAD1" stroke-width="2" opacity="${P(t,.9,1.3)}"/>
+ <text x="${x0+(x1-x0)*.125}" y="1222" text-anchor="middle" font-family="JetBrains Mono" font-weight="800" font-size="24" fill="#B9CDE6" opacity="${P(t,.9,1.3)}">ЛЕЧИТЬ ПРОЩЕ</text>
+ <path d="M${x0+(x1-x0)*.5},990 L${x0+(x1-x0)*.5},1010" stroke="#FF5A68" stroke-width="4"/>
+ <rect x="${x0+(x1-x0)*.5-10}" y="900" width="${(x1-x0)*.5+50}" height="86" rx="14" fill="rgba(208,80,92,.15)" stroke="#D0505C" stroke-width="2" opacity="${P(t,bl-.2,bl+.2)}"/>
+ <text x="${x0+(x1-x0)*.75+15}" y="952" text-anchor="middle" font-family="JetBrains Mono" font-weight="800" font-size="24" fill="#FF8A95" opacity="${P(t,bl-.2,bl+.2)}">ЗДЕСЬ ПОЯВЛЯЕТСЯ БОЛЬ</text></svg>
+ ${badge(SC[6][0]+t)}
+ <div class="T" style="top:440px">${W('Не ждите,',110,P(t,WT(6,'не',1)-.1,WT(6,'не',1)+.4))}</div>
+ <div class="T" style="top:580px">${W('пока',80,P(t,WT(6,'пока',2)-.1,WT(6,'пока',2)+.35))}</div>
+ <div class="T" style="top:690px">${BLK('зуб заболит',76,P(t,bl-.15,bl+.35),1)}</div>`};
+
+// ---------- 7: чем раньше — тем проще ----------
+S[7]=(t,d)=>{const rw=WT(7,'раньш',1.2),pw=WT(7,'прощ',3.5),zw=WT(7,'здоров',6),endV=TL.subs.filter(s=>s.scene===7).slice(-1)[0].e-SC[7][0];
+ const cta=eio(P(t,endV+.1,endV+.9)),vl=VIEW(0,55,.52,1150),vr=VIEW(0,55,.52,1150),kp=P(t,zw,zw+1.6);
+ const left=`<g transform="translate(-250,0)">${`<g transform="${VT(vl)}">${tooth({L:0,W:0,row:false,fill:eo(P(t,pw-.2,pw+.6))},t)}</g>`}</g>`;
+ const right=`<g transform="translate(250,0)"><g transform="${VT(vr)}">${tooth({L:150,W:138,row:false,bact:.6,inflam:1,infect:.7},t)}</g></g>`;
+ const bar=(x,val,col,lab)=>`<rect x="${x}" y="1460" width="380" height="22" rx="11" fill="rgba(255,255,255,.12)"/><rect x="${x}" y="1460" width="${380*val*kp}" height="22" rx="11" fill="${col}"/>
+  <text x="${x}" y="1440" font-family="JetBrains Mono" font-weight="800" font-size="22" fill="rgba(255,255,255,.75)">${lab}</text><text x="${x+380}" y="1440" text-anchor="end" font-family="JetBrains Mono" font-weight="800" font-size="26" fill="${col}">${Math.round(val*100*kp)}%</text>`;
+ return `<div style="opacity:${1-cta}"><svg class="L" width="1080" height="1920">${DEFS}${TDEFS}<g opacity="${P(t,.1,.6)}">${left}</g><g opacity="${P(t,rw,rw+.5)}">${right}</g>
+  <g opacity="${kp>0?1:0}">${bar(80,.9,'#89AAD1','ЗДОРОВЫХ ТКАНЕЙ')}${bar(620,.4,'#D0505C','ЗДОРОВЫХ ТКАНЕЙ')}</g></svg>
+  <div class="chip" style="left:150px;top:690px;opacity:${P(t,.3,.6)}"><em>●</em> РАНО</div><div class="chip" style="left:700px;top:690px;opacity:${P(t,rw,rw+.4)};border-color:#D0505C"><em style="color:#FF5A68">●</em> ПОЗДНО</div>
+  <div class="T" style="top:390px">${W('Чем раньше —',84,P(t,rw-.15,rw+.4))}</div>
+  <div class="T" style="top:500px">${BLK('тем проще',76,P(t,pw-.15,pw+.35))}</div>
+  ${badge(SC[7][0]+t)}</div>
+ <div style="opacity:${cta}">
+  <div style="position:absolute;z-index:6;left:340px;top:330px;width:400px;height:400px;border-radius:200px;overflow:hidden;border:4px solid #89AAD1;box-shadow:0 0 80px rgba(137,170,209,.45);transform:scale(${.85+.15*cta})"><div style="position:absolute;inset:0;background:url(avatar.png) center 22%/cover"></div></div>
+  <div class="T" style="top:790px">${W('Асыл Алмасович',70,P(t,endV+.3,endV+.8))}</div>
+  <div class="T" style="top:885px"><span class="m" style="font-size:30px;color:var(--lime)">врач-стоматолог</span></div>
+  <div class="T" style="top:1040px">${W('Проверьте зубы',78,P(t,endV+.6,endV+1.1))}</div>
+  <div class="T" style="top:1150px">${BR('до боли',84,P(t,endV+.9,endV+1.5))}</div>
+  <div class="T" style="top:1330px">${BLK('записаться на осмотр →',52,P(t,endV+1.3,endV+1.8))}</div>
+  <div class="T" style="top:1470px"><span class="m" style="font-size:26px;opacity:.8">${TY('профилактический осмотр — раз в полгода',P(t,endV+1.6,endV+2.4))}</span></div>
+ </div>`};
+
+// ===== зерно =====
+const GR=[];(function(){for(let g=0;g<4;g++){const c=document.createElement('canvas');c.width=540;c.height=960;const x=c.getContext('2d');const im=x.createImageData(540,960);
+ for(let k=0;k<im.data.length;k+=4){const v=Math.random()*255;im.data[k]=im.data[k+1]=im.data[k+2]=v;im.data[k+3]=255}x.putImageData(im,0,0);GR.push(c.toDataURL())}})();
+
+function SUBS(T,i){const s=TL.subs.find(x=>x.scene===i&&T>=x.s-.05&&T<x.e+.2);if(!s)return '';
+ let html;
+ if(s.words){html=s.words.map((w,k)=>{const nx=s.words[k+1],on=T>=w.s-.04,cur=on&&T<(nx?nx.s-.04:w.e+.15);
+  return `<span style="color:${cur?'#89AAD1':'#fff'};opacity:${on?1:.42}">${w.w}</span>`}).join(' ')}
+ else{const L=s.text.length,p=(T-s.s)/Math.max(.1,s.e-s.s);let acc=0;
+ html=s.text.split(' ').map(w=>{const st=acc/L;acc+=w.length+1;const en=acc/L;const on=p>=st-.02,cur=on&&p<en;
+  return `<span style="color:${cur?'#89AAD1':'#fff'};opacity:${on?1:.42}">${w}</span>`}).join(' ')}
+ const e=eo(P(T,s.s-.05,s.s+.12));
+ return `<div class="sub" style="opacity:${e};transform:translateY(${(1-e)*18}px)"><span>${html}</span></div>`}
+
+// ===== рендер =====
+SHAKES=[[SC[4][0]+WT(4,'пульпит',1),.7],[SC[4][0]+WT(4,'бол',3.5),.6],[SC[5][0]+WT(5,'предел',1),.5],[SC[6][0]+WT(6,'болет',2.6),.4],[SC[0][0]+WT(0,'кариес',5),.35]];
+const stage=document.getElementById('stage');
+window.render=function(T){
+ let i=SC.findIndex(s=>T>=s[0]&&T<s[1]);if(i<0)i=SC.length-1;
+ const [a,b]=SC[i],t=T-a,d=b-a;
+ // камера
+ let sc=1+.045*(t/d),bl=0,sx=0,sy=0,rot=0;
+ if(i===4){sx+=Math.sin(T*47)*4;sy+=Math.cos(T*53)*4}
+ SHAKES.forEach(([st,am])=>{const k=T-st;if(k>=0&&k<.5){const e=Math.pow(1-k/.5,2)*am;sx+=Math.sin(k*90)*28*e;sy+=Math.cos(k*77)*22*e;rot+=Math.sin(k*60)*1.2*e}});
+ // переходы
+ let fl=0,gl=0;SC.forEach((s,k)=>{if(k===0)return;const dt=T-s[0];if(dt>-.12&&dt<.4){const f=dt<0?(dt+.12)/.12:1-dt/.4;fl=Math.max(fl,f);gl=Math.max(gl,f)}});
+ bl+=fl*9;sc+=fl*.06;
+ const col=(i===4||i===5)?'#D0505C':'#89AAD1';
+ let bars='';if(gl>.05){for(let k=0;k<7;k++){const y=H(k+Math.floor(T*30))*1920,h=6+H(k*3+Math.floor(T*30))*60;bars+=`<div style="position:absolute;left:0;right:0;top:${y}px;height:${h}px;background:${k%3?col:'#fff'};opacity:${gl*.55};mix-blend-mode:screen;transform:translateX(${(H(k*7+T)-.5)*200}px)"></div>`}}
+ const fade=i===9?0:0;
+ stage.innerHTML=`<div class="cam" style="transform:translate(${sx}px,${sy}px) scale(${sc}) rotate(${rot}deg);filter:${bl>.05?`blur(${bl.toFixed(2)}px)`:'none'} ${fl>0?`brightness(${1+fl*.8})`:''}">
+  <div class="F">${S[i](t,d)}</div></div>
+  ${hud(i,T,col)}
+  ${SUBS(T,i)}
+  <div class="over" style="background:radial-gradient(120% 75% at 50% 50%,transparent 55%,rgba(0,0,0,.7) 100%);z-index:40"></div>
+  <div class="over" style="z-index:41;background:repeating-linear-gradient(0deg,rgba(255,255,255,.025) 0 2px,transparent 2px 5px)"></div>
+  <img class="over" src="${GR[Math.floor(T*30)%4]}" style="width:1080px;height:1920px;z-index:42;opacity:.09;mix-blend-mode:overlay">
+  <div class="over" style="z-index:43">${bars}</div>
+  <div class="over" style="z-index:44;background:#fff;opacity:${fl*.55}"></div>
+  <div class="over" style="z-index:45;background:#000;opacity:${Math.max(clamp(1-T/.35),P(T,TOT-.45,TOT))}"></div>`;
+};
+window.render(+(new URLSearchParams(location.search).get('t')||2));
+</script></body></html>
