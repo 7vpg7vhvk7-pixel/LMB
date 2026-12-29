@@ -1,0 +1,6 @@
+out/
+voice/*.mp3
+voice/*.wav
+audio/*.wav
+anim/*.jpg
+anim/*.png

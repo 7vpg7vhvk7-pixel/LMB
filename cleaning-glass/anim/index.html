@@ -1,0 +1,182 @@
+<!doctype html><html><head><meta charset="utf-8">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500;1,600&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
+<style>
+html,body{margin:0;width:1080px;height:1920px;overflow:hidden;background:#0C0F14}
+#ov{position:absolute;inset:0}
+.glass{position:absolute;border-radius:36px;background:linear-gradient(160deg,rgba(255,255,255,.10),rgba(255,255,255,.035));
+ -webkit-backdrop-filter:blur(30px) saturate(160%);backdrop-filter:blur(30px) saturate(160%);
+ box-shadow:0 40px 90px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.25),inset 0 0 0 1px rgba(255,255,255,.10);overflow:hidden}
+.glass:before{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:linear-gradient(115deg,rgba(255,255,255,.12),rgba(255,255,255,0) 40%)}
+.lbl{font:700 22px Manrope;letter-spacing:.34em;color:#E3C79A;text-transform:uppercase;display:flex;align-items:center;justify-content:center;gap:16px}
+.ser{font-family:'Cormorant Garamond';font-weight:600;color:#fff;line-height:1.0}
+.ser i{font-weight:500;color:#EBD3A8}
+.txt{font:600 32px Manrope;color:#fff}
+.sub{font:500 23px Manrope;color:rgba(255,255,255,.6)}
+.w{display:inline-block;white-space:pre}
+.row{display:flex;align-items:center;gap:20px}
+</style></head><body>
+<div id="ov"></div>
+<script src="timeline.js"></script>
+<script>
+const GOLD='#E3C79A',CORAL='#F29A84',ICE='#A9D4EC',MINT='#9FE3D0';
+const cl=(x,a=0,b=1)=>Math.max(a,Math.min(b,x)),P=(t,a,b)=>cl((t-a)/(b-a)),lerp=(a,b,k)=>a+(b-a)*k;
+const eo=x=>1-Math.pow(1-x,3),eio=x=>x<.5?4*x*x*x:1-Math.pow(-2*x+2,3)/2,fr=x=>x-Math.floor(x),eb=x=>{const c=1.5;return 1+(c+1)*Math.pow(x-1,3)+c*Math.pow(x-1,2)};
+const H=n=>fr(Math.sin(n*127.1+311.7)*43758.5453);
+const SC=TL.scenes,END=TL.subs[TL.subs.length-1].e;
+const nrm=w=>w.toLowerCase().replace(/ё/g,'е').replace(/[^а-яa-z]/g,'');
+function WA(i,pre,fb){for(const s of TL.subs){if(s.scene!==i||!s.words)continue;for(const w of s.words)if(nrm(w.w).startsWith(pre))return w.s}return SC[i][0]+fb}
+const ENV=T=>TL.env?TL.env[cl(Math.floor(T*30),0,TL.env.length-1)]||0:0;
+function vis(T,a,b,fin=.6,fout=.45){const k=eo(P(T,a,a+fin)),o=eio(P(T,b-fout,b));return{k,o}}
+function gst(T,a,b,dy=44){const{k,o}=vis(T,a,b);return `opacity:${k*(1-o)};transform:translateY(${(1-k)*dy-o*16}px) scale(${.965+.035*k-.02*o})`}
+function words(s,T,t0,st=.07,dur=.55){let i=0;return s.split(' ').map(w=>{const k=eo(P(T,t0+i*st,t0+i*st+dur));i++;
+ return `<span class="w" style="opacity:${k};transform:translateY(${(1-k)*.4}em);filter:blur(${(1-k)*8}px)">${w} </span>`}).join('')}
+function line(T,t0,w=44){return `<span style="display:inline-block;width:${w*eo(P(T,t0,t0+.7))}px;height:1.5px;background:${GOLD}"></span>`}
+function sheen(T,t0){const k=P(T,t0,t0+1.2);if(k<=0||k>=1)return '';return `<div style="position:absolute;top:-20%;bottom:-20%;width:200px;left:${-280+1500*eio(k)}px;transform:rotate(18deg);background:linear-gradient(90deg,rgba(255,255,255,0),rgba(255,255,255,.14),rgba(255,255,255,0))"></div>`}
+function title(T,a,b,lab,txt,{size=70,top=300,ital='',col=GOLD}={}){if(T<a-.01||T>b+.01)return '';
+ return `<div style="position:absolute;left:0;right:0;top:${top}px;display:flex;justify-content:center"><div class="glass" style="position:relative;padding:26px 48px 32px;text-align:center;max-width:900px;${gst(T,a,b,30)}">
+ <div class="lbl" style="color:${col}">${line(T,a+.1)}${words(lab,T,a+.05,.05)}${line(T,a+.1)}</div>
+ <div class="ser" style="font-size:${size}px;margin-top:12px">${words(txt,T,a+.2,.09)}${ital?` <i>${words(ital,T,a+.55,.09)}</i>`:''}</div>${sheen(T,a+.3)}</div></div>`}
+function check(k,size=44,col=GOLD){const d=2*Math.PI*20;return `<svg width="${size}" height="${size}" viewBox="0 0 48 48"><circle cx="24" cy="24" r="20" fill="rgba(227,199,154,${.16*k})" stroke="rgba(255,255,255,.25)" stroke-width="1.5"/>
+ <circle cx="24" cy="24" r="20" fill="none" stroke="${col}" stroke-width="2" stroke-dasharray="${d}" stroke-dashoffset="${d*(1-eo(cl(k*1.4)))}" transform="rotate(-90 24 24)"/>
+ <path d="M15 24.5l6 6 12-13" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="30" stroke-dashoffset="${30*(1-eo(P(k,.45,1)))}"/></svg>`}
+function cross(k,size=44){return `<svg width="${size}" height="${size}" viewBox="0 0 48 48"><circle cx="24" cy="24" r="20" fill="rgba(242,154,132,${.18*k})" stroke="${CORAL}" stroke-width="2" opacity="${k}"/><path d="M17 17l14 14M31 17l-14 14" stroke="#fff" stroke-width="2.8" stroke-linecap="round" stroke-dasharray="20" stroke-dashoffset="${20*(1-eo(P(k,.3,1)))}"/></svg>`}
+function chip(T,t0,html,col=GOLD,extra=''){const k=eo(P(T,t0-.15,t0+.35));return `<div class="glass" style="position:relative;padding:16px 24px;border-radius:20px;opacity:${k};transform:translateY(${(1-k)*18}px);box-shadow:inset 0 0 0 1.5px ${col}66;${extra}"><div class="row" style="gap:14px">${html}</div></div>`}
+
+function background(T){const b=(x,y,r,c)=>`radial-gradient(${r}px ${r}px at ${x}px ${y}px,${c},rgba(0,0,0,0))`;
+ return `<div style="position:absolute;inset:0;background:${b(260+120*Math.sin(T*.21),520+90*Math.cos(T*.17),620,'rgba(227,199,154,.30)')},${b(850+90*Math.cos(T*.19),1180+120*Math.sin(T*.15),700,'rgba(110,190,210,.24)')},${b(520+160*Math.sin(T*.11),1650,560,'rgba(160,140,220,.12)')},linear-gradient(180deg,#10141B,#0A0C10)"></div>
+ <div style="position:absolute;inset:0;background:radial-gradient(120% 80% at 50% 45%,rgba(0,0,0,0),rgba(0,0,0,.5))"></div>`}
+
+// ---------- зубы спереди (верхний ряд) ----------
+const TEETH=[[-262,86,150,10],[-165,90,138,0],[-55,108,162,0],[55,108,162,0],[165,90,138,0],[262,86,150,10]];
+const ARC=x=>.00042*x*x;
+function tpath(w,h,pt){return `M${-w/2},-14 L${-w/2+3},${h*.72} Q${-w/2+8},${h} ${-w*.16},${h-(pt?4:0)} L0,${h+pt} L${w*.16},${h-(pt?4:0)} Q${w/2-8},${h} ${w/2-3},${h*.72} L${w/2},-14 Z`}
+let GUMF='';(function(){let d='M-420,-260 L-420,10';for(let x=-420;x<=420;x+=6){let y=-4+ARC(x);let m=99;for(const t of TEETH){const dx=x-t[0];m=Math.min(m,Math.abs(dx)-t[1]/2)}
+ const pap=Math.exp(-Math.pow((m+2)/10,2));y+=-12+26*pap+Math.max(0,-m)*0;let c=0;for(const t of TEETH){const dx=(x-t[0])/(t[1]/2);if(Math.abs(dx)<1)c=Math.max(c,1-dx*dx)}y-=c*14;d+=` L${x},${y.toFixed(1)}`}GUMF=d+' L420,-260 Z'})();
+const FD=`<defs><linearGradient id="ft" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#F3EEE4"/><stop offset=".5" stop-color="#FFFFFF"/><stop offset="1" stop-color="#E6EEF6"/></linearGradient>
+<linearGradient id="fg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#B9616E"/><stop offset="1" stop-color="#E59AA4"/></linearGradient>
+<linearGradient id="fgr" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#B2303F"/><stop offset="1" stop-color="#F0606E"/></linearGradient>
+<linearGradient id="pl" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#E6CF6E" stop-opacity=".85"/><stop offset="1" stop-color="#E6CF6E" stop-opacity="0"/></linearGradient>
+<linearGradient id="metal" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#F4F6F9"/><stop offset=".5" stop-color="#AEB6C2"/><stop offset="1" stop-color="#E4E8EE"/></linearGradient>
+<radialGradient id="gw"><stop offset="0" stop-color="#fff" stop-opacity=".9"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>
+<filter id="sf"><feGaussianBlur stdDeviation="2.5"/></filter><filter id="gl" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="6" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+${TEETH.map((t,i)=>`<clipPath id="tc${i}"><path transform="translate(${t[0]},${ARC(t[0])})" d="${tpath(t[1],t[2],t[3])}"/></clipPath>`).join('')}</defs>`;
+// o: plaque, tartar, clean (0..1 прогресс слева направо), red (воспаление дёсен), shine, brush, scaler
+function teeth(o,T){let s='';
+ TEETH.forEach((t,i)=>{const y=ARC(t[0]);s+=`<g transform="translate(${t[0]},${y})"><path d="${tpath(t[1],t[2],t[3])}" fill="url(#ft)" stroke="#D9D2C4" stroke-width="2"/>
+  <path d="M${-t[1]*.28},${t[2]*.15} Q${-t[1]*.33},${t[2]*.5} ${-t[1]*.2},${t[2]*.8}" stroke="#fff" stroke-width="9" fill="none" opacity=".75" stroke-linecap="round"/></g>`;
+  const cx=x=>o.clean>0&&(x+330)/660<o.clean;
+  if(o.plaque>0&&!cx(t[0]))s+=`<g clip-path="url(#tc${i})"><rect x="${t[0]-t[1]/2}" y="${y-14}" width="${t[1]}" height="${t[2]*.42}" fill="url(#pl)" opacity="${o.plaque}"/>
+   <rect x="${t[0]-t[1]/2}" y="${y-14}" width="${t[1]*.18}" height="${t[2]*.8}" fill="url(#pl)" opacity="${o.plaque*.9}"/><rect x="${t[0]+t[1]*.32}" y="${y-14}" width="${t[1]*.18}" height="${t[2]*.8}" fill="url(#pl)" opacity="${o.plaque*.9}"/></g>`});
+ // зубной камень — в межзубных промежутках у десны
+ if(o.tartar>0)for(let k=0;k<TEETH.length-1;k++){const x=(TEETH[k][0]+TEETH[k][1]/2+TEETH[k+1][0]-TEETH[k+1][1]/2)/2,y=ARC(x)+14;if(o.clean>0&&(x+330)/660<o.clean)continue;
+  let g='';for(let j=0;j<7;j++){const a=H(k*9+j)*6.28,r=6+H(k*7+j)*12;g+=`<circle cx="${(x+Math.cos(a)*r*1.1).toFixed(1)}" cy="${(y+Math.abs(Math.sin(a))*r*1.6).toFixed(1)}" r="${(7+H(k+j*3)*7)*o.tartar}" fill="${j%2?'#C9A45C':'#B08A48'}" stroke="#8E6C34" stroke-width="1.2"/>`}
+  s+=`<g opacity="${cl(o.tartar*1.4)}">${g}</g>`}
+ s+=`<path d="${GUMF}" fill="url(#fg)"/>`;
+ if(o.red>0)s+=`<path d="${GUMF}" fill="url(#fgr)" opacity="${o.red*(.75+.25*Math.sin(T*5))}"/>`;
+ s+=`<path d="${GUMF}" fill="none" stroke="#F3B3BB" stroke-width="2" opacity=".6"/>`;
+ // блеск после чистки
+ if(o.shine>0){TEETH.forEach((t,i)=>{const f=fr(T*.7+i*.17),y=ARC(t[0])+t[2]*.45;s+=`<g transform="translate(${t[0]+t[1]*.18},${y-30}) scale(${(.4+.6*Math.sin(Math.PI*f))*o.shine})" opacity="${Math.sin(Math.PI*f)*o.shine}"><path d="M0,-18 L4,-4 L18,0 L4,4 L0,18 L-4,4 L-18,0 L-4,-4Z" fill="#fff" filter="url(#gl)"/></g>`})}
+ // щётка
+ if(o.brush>0){const bx=lerp(-220,220,.5+.5*Math.sin(T*7)),by=95;s+=`<g transform="translate(${bx},${by})" opacity="${o.brush}"><rect x="-90" y="34" width="420" height="34" rx="17" fill="#E8EEF5" transform="rotate(8)"/><rect x="-110" y="-20" width="220" height="54" rx="18" fill="#DDE6F0"/>
+  ${Array.from({length:12},(_,j)=>`<rect x="${-100+j*17.5}" y="-62" width="11" height="46" rx="4" fill="${j%3?'#9FD8F0':'#F2F6FA'}"/>`).join('')}</g>`}
+ // ультразвуковой скейлер
+ if(o.scaler>0){const p=cl(o.clean),x=lerp(-300,300,p)+6*Math.sin(T*40),y=ARC(x)+22;s+=`<g opacity="${o.scaler}"><g transform="translate(${x},${y})"><path d="M0,0 L60,90 L74,84" stroke="url(#metal)" stroke-width="6" fill="none" stroke-linecap="round"/><rect x="60" y="80" width="40" height="260" rx="20" fill="url(#metal)" transform="rotate(-24 60 80)"/>
+  ${Array.from({length:10},(_,j)=>{const f=fr(T*3+j*.1);return `<circle cx="${-10+Math.cos(j*2.1)*40*f}" cy="${-6+Math.sin(j*1.7)*30*f}" r="${3+4*f}" fill="#CFEFFF" opacity="${(1-f)*.8}"/>`}).join('')}<circle r="26" fill="url(#gw)" opacity=".7"/></g></g>`}
+ return s}
+function teethSvg(o,T,vb=[-320,-170,640,576]){return `<svg width="888" height="800" viewBox="${vb.join(' ')}" style="position:absolute;left:0;top:0">${FD}${teeth(o,T)}</svg>`}
+const TP=(x,y,vb=[-320,-170,640,576])=>[(x-vb[0])/vb[2]*888,(y-vb[1])/vb[3]*800];
+function tag(x,y,label,k,col=GOLD,side=1){if(k<=0)return '';const e=eo(k);
+ return `<div style="position:absolute;left:${x}px;top:${y}px;transform:translate(${side>0?0:-100}%,-50%);opacity:${e}"><div class="row" style="gap:12px;flex-direction:${side>0?'row':'row-reverse'}"><span style="width:12px;height:12px;border-radius:50%;background:${col};box-shadow:0 0 14px ${col}"></span><span style="width:${56*e}px;height:1.5px;background:${col}"></span>
+ <span style="font:700 21px Manrope;letter-spacing:.18em;color:#fff;text-transform:uppercase;padding:10px 16px;border-radius:14px;background:rgba(10,12,16,.6);box-shadow:inset 0 0 0 1px rgba(255,255,255,.18)">${label}</span></div></div>`}
+
+function subs(T){const s=TL.subs.find(s=>T>=s.s-.15&&T<s.e+.35);if(!s)return '';
+ const k=eo(P(T,s.s-.15,s.s+.2))*(1-P(T,s.e+.1,s.e+.35));
+ const ws=(s.words||[{w:s.text,s:s.s}]).map(w=>{const on=P(T,w.s-.05,w.s+.15);return `<span style="color:rgba(255,255,255,${.42+.58*on});${on>.5?'text-shadow:0 0 18px rgba(227,199,154,.35)':''}">${w.w}</span>`}).join(' ');
+ return `<div style="position:absolute;left:0;right:0;top:1430px;display:flex;justify-content:center;opacity:${k};transform:translateY(${(1-k)*14}px)"><div class="glass" style="position:relative;max-width:900px;padding:22px 36px;border-radius:28px;text-align:center;font:600 36px/1.3 Manrope;color:#fff">${ws}</div></div>`}
+const AV='url(avatar.png) 38% 26%/cover';
+function badge(T,k){if(k<=0)return '';const e=ENV(T);return `<div class="glass" style="left:${540-290}px;top:120px;width:580px;height:112px;border-radius:56px;opacity:${k};transform:translateY(${(1-k)*-20}px)">
+ <div style="position:absolute;left:12px;top:12px;width:88px;height:88px;border-radius:50%;background:${AV};box-shadow:0 0 0 2px ${GOLD},0 0 ${10+30*e}px rgba(227,199,154,${.2+.5*e})"></div>
+ <div style="position:absolute;left:122px;top:22px"><div class="txt" style="font-size:31px">Мухаммед</div><div class="lbl" style="font-size:16px;letter-spacing:.2em;justify-content:flex-start;margin-top:7px;white-space:nowrap">врач-стоматолог · Rich Smile</div></div></div>`}
+function mainCard(T,a,b,inner,top=560,h=800){if(T<a-.01||T>b+.01)return '';return `<div class="glass" style="left:96px;top:${top}px;width:888px;height:${h}px;${gst(T,a,b)}">${inner}${sheen(T,a+.2)}</div>`}
+
+window.render=function(T){let h=background(T);
+ // ===== 0: аватар — приветствие =====
+ const s0=SC[0][1];
+ if(T<s0+.6){const k=eo(P(T,0,.8))*(1-P(T,s0,s0+.55)),e=ENV(T);
+  const bars=Array.from({length:26},(_,j)=>{const hh=6+e*64*(.35+.65*Math.abs(Math.sin(j*1.7+T*11+H(j)*6)));return `<rect x="${j*22}" y="${-hh/2}" width="10" height="${hh}" rx="5" fill="${GOLD}" opacity="${.45+.55*e}"/>`}).join('');
+  h+=`<div style="position:absolute;inset:0;opacity:${k}">
+  <div style="position:absolute;left:190px;top:${300-10*eo(P(T,0,1.5))}px;width:700px;height:880px;border-radius:56px;box-shadow:0 0 ${50+80*e}px rgba(227,199,154,${.18+.35*e})"></div>
+  <div class="glass" style="left:190px;top:300px;width:700px;height:880px;border-radius:56px">
+   <div style="position:absolute;inset:16px;border-radius:44px;overflow:hidden"><div style="position:absolute;inset:-4%;background:${AV};transform:scale(${1.02+.05*T/s0+.006*Math.sin(T*1.6)}) translateY(${-6*Math.sin(T*.9)}px);filter:blur(${(1-eo(P(T,0,.8)))*14}px)"></div>
+   <div style="position:absolute;left:0;right:0;bottom:0;height:40%;background:linear-gradient(180deg,rgba(10,12,16,0),rgba(10,12,16,.75))"></div>
+   <svg style="position:absolute;left:${350-26*22/2-16}px;bottom:46px" width="600" height="90"><g transform="translate(16,45)">${bars}</g></svg></div>${sheen(T,.4)}</div>
+  <div style="position:absolute;left:0;right:0;top:1215px;text-align:center"><div class="ser" style="font-size:96px">${words('Мухаммед',T,WA(0,'мухаммед',1.5)-.2,.1)}</div>
+   <div class="lbl" style="margin-top:18px">${line(T,WA(0,'врач',2.6)-.1)}${words('врач-стоматолог · Rich Smile',T,WA(0,'врач',2.6)-.1,.06)}${line(T,WA(0,'врач',2.6)-.1)}</div></div>
+  <div style="position:absolute;left:0;right:0;top:200px;display:flex;justify-content:center">${chip(T,.05,`<span class="txt" style="font-size:30px">Всем привет!</span>`)}</div></div>`}
+ h+=badge(T,eo(P(T,s0-.2,s0+.5))*(1-eo(P(T,END+.1,END+.7))));
+ // ===== 1: зачем профчистка =====
+ {const a=SC[1][0],b=SC[2][0];h+=title(T,a+.1,b-.05,'Профгигиена','Профессиональная',{ital:'чистка зубов',size:66});
+  const rg=WA(1,'регулярн',2.9);
+  h+=mainCard(T,a+.15,b+.3,teethSvg({shine:eo(P(T,a+.8,a+1.6))},T)+
+   `<div style="position:absolute;left:0;right:0;bottom:44px;display:flex;justify-content:center;gap:16px">${chip(T,WA(1,'почему',1.7),`<span class="txt" style="font-size:27px">Почему это <span style="color:${GOLD}">важно?</span></span>`)}${chip(T,rg,`${check(P(T,rg,rg+.7),36)}<span class="txt" style="font-size:27px">Регулярно</span>`)}</div>`)}
+ // ===== 2–4: налёт → камень → щётка не справляется → чистка =====
+ {const a2=SC[2][0],a3=SC[3][0],a4=SC[4][0],a5=SC[5][0];
+  const dm=WA(2,'домашн',1.4),tr=WA(2,'труднодост',2.7),sk=WA(2,'скаплива',4),km=WA(2,'камен',7.7),pr=WA(2,'превратит',6.6);
+  const sc0=a4+.4,sc1=WA(4,'предотврат',2.2);
+  const o={plaque:eo(P(T,sk-.3,sk+1.2))*(1-.5*P(T,pr,km+.4)),tartar:eio(P(T,pr,km+.5)),brush:(T>dm-.3&&T<tr+.2?eo(P(T,dm-.3,dm+.2))*(1-P(T,tr-.2,tr+.2)):0)+(T>a3?eo(P(T,a3+.1,a3+.5))*(1-P(T,a4-.6,a4-.2)):0),
+   clean:T>sc0?eio(P(T,sc0,sc1)):0,scaler:T>sc0-.3?eo(P(T,sc0-.3,sc0))*(1-P(T,sc1+.1,sc1+.5)):0,shine:eo(P(T,sc1,sc1+.6)),red:0};
+  if(T>=a4+.4&&o.clean>=1){o.plaque=0;o.tartar=0}
+  let tg='';
+  if(T<a3){const z=eo(P(T,tr-.1,tr+.5))*(1-P(T,sk+.6,sk+1));for(let k=0;k<5;k++){const x=(TEETH[k][0]+TEETH[k][1]/2+TEETH[k+1][0]-TEETH[k+1][1]/2)/2,[px,py]=TP(x,ARC(x)+30);tg+=`<div style="position:absolute;left:${px-34}px;top:${py-34}px;width:68px;height:68px;border-radius:50%;border:2.5px dashed ${GOLD};opacity:${z*(.6+.4*Math.sin(T*6+k))};transform:scale(${.8+.2*z})"></div>`}
+   tg+=`<div style="position:absolute;left:0;right:0;bottom:44px;display:flex;justify-content:center;gap:16px">${chip(T,tr,`<span class="txt" style="font-size:26px">Труднодоступные места</span>`)}</div>`;
+   const [nx,ny]=TP(-55,40);tg+=tag(nx+60,ny+250,'Налёт',P(T,WA(2,'налет',4.9)-.1,WA(2,'налет',4.9)+.4),'#E6CF6E');
+   const [kx,ky]=TP(110,40);tg+=tag(kx+40,ky+300,'Зубной камень',P(T,km-.1,km+.4),'#C9A45C')}
+  else if(T<a4){const nv=WA(3,'невозмож',2.7);tg+=`<div style="position:absolute;left:0;right:0;bottom:44px;display:flex;justify-content:center">${chip(T,nv-.1,`${cross(P(T,nv-.1,nv+.5),38)}<span class="txt" style="font-size:27px">Щётка уже <span style="color:${CORAL}">не справляется</span></span>`,CORAL)}</div>`}
+  else{const it=[['кариес','Кариес',4.0],['воспален','Воспаление дёсен',4.7],['запах','Неприятный запах',7.0]];
+   tg+=`<div style="position:absolute;left:30px;right:30px;bottom:34px;display:flex;flex-wrap:wrap;justify-content:center;gap:14px">${it.map(x=>{const t0=WA(4,x[0],x[2]);return chip(T,t0,`${cross(P(T,t0,t0+.6),34)}<span class="txt" style="font-size:24px">${x[1]}</span>`,MINT)}).join('')}</div>
+   <div class="lbl" style="position:absolute;left:0;right:0;bottom:150px;opacity:${eo(P(T,sc1-.2,sc1+.3))};color:${MINT}">предотвращает</div>`}
+  h+=mainCard(T,a2+.1,a5+.3,teethSvg(o,T)+tg);
+  h+=title(T,a2+.1,a3-.05,'Даже при хорошей гигиене','Налёт',{ital:'и зубной камень',size:68});
+  h+=title(T,a3+.1,a4-.05,'Важно знать','Щёткой —',{ital:'не удалить',size:72,col:CORAL});
+  h+=title(T,a4+.1,a5-.05,'Решение','Профессиональная',{ital:'чистка',size:66,col:MINT})}
+ // ===== 5: как часто =====
+ {const a=SC[5][0],b=SC[6][0],y1=WA(5,'одного',3.4),ch=WA(5,'чаще',6.0);
+  h+=title(T,a+.1,b-.05,'Рекомендация врача','Как часто',{ital:'проходить?',size:70});
+  const M=['янв','фев','мар','апр','май','июн','июл','авг','сен','окт','ноя','дек'];let g='';
+  M.forEach((m,j)=>{const an=-Math.PI/2+j*Math.PI/6,x=444+Math.cos(an)*250,y=330+Math.sin(an)*250,k=eo(P(T,a+.4+j*.06,a+.9+j*.06));
+   const on=j===0?eo(P(T,y1-.1,y1+.4)):j===6?eo(P(T,ch-.1,ch+.4)):0,col=j===0?GOLD:MINT;
+   g+=`<div style="position:absolute;left:${x-36}px;top:${y-36}px;width:72px;height:72px;border-radius:50%;display:flex;align-items:center;justify-content:center;opacity:${k};background:${on?col:'rgba(255,255,255,.07)'};box-shadow:${on?`0 0 34px ${col}`:'inset 0 0 0 1px rgba(255,255,255,.16)'};transform:scale(${1+.12*on})"><span style="font:700 19px Manrope;color:${on?'#1A1712':'rgba(255,255,255,.7)'};text-transform:uppercase">${m}</span></div>`});
+  const kc=eo(P(T,y1-.2,y1+.4));
+  g+=`<div style="position:absolute;left:0;right:0;top:250px;text-align:center"><div class="ser" style="font-size:${110}px;opacity:${kc}">1 раз</div><div class="lbl" style="opacity:${kc};margin-top:10px">в год — минимум</div></div>`;
+  g+=`<div style="position:absolute;left:0;right:0;bottom:44px;display:flex;justify-content:center">${chip(T,ch-.1,`${check(P(T,ch,ch+.7),36,MINT)}<span class="txt" style="font-size:27px">При необходимости — <span style="color:${MINT}">чаще</span></span>`,MINT)}</div>`;
+  h+=mainCard(T,a+.15,b+.2,g)}
+ // ===== 6: домашняя гигиена =====
+ {const a=SC[6][0],b=SC[7][0],d2=WA(6,'дважды',5.0),nt=WA(6,'нить',7.2),ez=WA(6,'ежедневн',2.0);
+  h+=title(T,a+.1,b-.05,'И конечно','Ежедневная',{ital:'гигиена дома',size:68});
+  const card=(x,t0,ic,big,sm)=>{const k=eo(P(T,t0-.4,t0+.3));return `<div class="glass" style="left:${x}px;top:60px;width:390px;height:560px;border-radius:30px;opacity:${k};transform:translateY(${(1-k)*30}px)">
+   <div style="position:absolute;left:0;right:0;top:60px;display:flex;justify-content:center">${ic}</div>
+   <div style="position:absolute;left:0;right:0;top:330px;text-align:center"><div class="ser" style="font-size:62px">${big}</div><div class="sub" style="margin-top:12px">${sm}</div></div>
+   <div style="position:absolute;left:0;right:0;bottom:40px;display:flex;justify-content:center">${check(P(T,t0,t0+.8),50,MINT)}</div></div>`};
+  const brush=`<svg width="230" height="230" viewBox="-115 -115 230 230"><g transform="rotate(-35) translate(0,${8*Math.sin(T*8)})"><rect x="-14" y="-10" width="28" height="120" rx="14" fill="#E8EEF5"/><rect x="-22" y="-100" width="44" height="96" rx="16" fill="#DDE6F0"/>${Array.from({length:7},(_,j)=>`<rect x="-36" y="${-94+j*12}" width="20" height="8" rx="3" fill="${j%2?'#9FD8F0':'#F2F6FA'}"/>`).join('')}</g><circle r="100" fill="none" stroke="rgba(255,255,255,.15)"/></svg>`;
+  const floss=`<svg width="230" height="230" viewBox="-115 -115 230 230"><path d="M-80,-60 C-30,${-60+20*Math.sin(T*3)} 30,${60-20*Math.sin(T*3)} 80,60" stroke="#fff" stroke-width="4" fill="none"/><rect x="-60" y="40" width="120" height="50" rx="16" fill="#9FE3D0" opacity=".9"/><circle r="100" fill="none" stroke="rgba(255,255,255,.15)"/></svg>`;
+  h+=mainCard(T,a+.15,b+.2,`<div class="lbl" style="position:absolute;left:0;right:0;top:22px;opacity:${eo(P(T,ez-.2,ez+.3))}">каждый день</div>`+card(36,d2,brush,'2 раза','чистите зубы утром и вечером')+card(462,nt,floss,'Нить','очищает межзубные промежутки'))}
+ // ===== 7: профилактика проще =====
+ {const a=SC[7][0],b=SC[8][0],pp=WA(7,'профилакт',.9),lc=WA(7,'лечени',2.8);
+  let g=`<div style="position:absolute;left:0;right:0;top:120px;text-align:center"><div class="lbl">${line(T,a+.2)}${words('Помните',T,a+.2,.05)}${line(T,a+.2)}</div>
+   <div class="ser" style="font-size:96px;margin-top:40px">${words('Профилактика',T,pp-.1,.1)}</div><div class="ser" style="font-size:72px;margin-top:10px"><i>${words('всегда проще,',T,pp+.6,.1)}</i></div>
+   <div class="ser" style="font-size:72px;margin-top:10px">${words('чем лечение',T,lc-.6,.1)}</div></div>`;
+  const kb=eo(P(T,pp+.4,pp+1.4));g+=`<div style="position:absolute;left:110px;right:110px;top:640px"><div class="row" style="justify-content:space-between"><span class="sub">профилактика</span><span class="sub">лечение</span></div>
+   <div style="margin-top:14px;height:10px;border-radius:5px;background:rgba(255,255,255,.1);position:relative"><div style="position:absolute;left:0;height:100%;width:${30*kb}%;border-radius:5px;background:${MINT};box-shadow:0 0 16px ${MINT}"></div><div style="position:absolute;right:0;height:100%;width:${70*eo(P(T,lc-.3,lc+.6))}%;border-radius:5px;background:${CORAL};opacity:.8"></div></div></div>`;
+  h+=mainCard(T,a+.1,b+.1,g,420,800)}
+ // ===== 8: запись =====
+ {const a=SC[8][0],f=eo(P(T,a+.05,a+.8)),e=ENV(T),rd=WA(8,'буду',3.4);if(f>0){h+=`<div style="position:absolute;inset:0;opacity:${f}">
+  <div style="position:absolute;left:290px;top:${300}px;width:500px;height:500px;border-radius:50%;box-shadow:0 0 ${50+80*e}px rgba(227,199,154,${.2+.4*e})"></div>
+  <div class="glass" style="left:290px;top:300px;width:500px;height:500px;border-radius:50%;transform:scale(${.9+.1*f})"><div style="position:absolute;inset:16px;border-radius:50%;background:${AV}"></div></div>
+  <div style="position:absolute;left:0;right:0;top:850px;text-align:center"><div class="ser" style="font-size:90px">${words('Мухаммед',T,a+.2,.1)}</div><div class="lbl" style="margin-top:16px">${line(T,a+.4)}${words('врач-стоматолог · Rich Smile',T,a+.4,.05)}${line(T,a+.4)}</div>
+   <div class="ser" style="font-size:62px;margin-top:56px"><i>${words('Позабочусь о здоровье',T,rd+.2,.1)}</i></div><div class="ser" style="font-size:62px;margin-top:6px"><i>${words('вашей улыбки',T,rd+.9,.1)}</i></div></div>
+  <div style="position:absolute;left:150px;right:150px;top:${END<T-.2?1310:1310}px;height:104px;border-radius:52px;overflow:hidden;opacity:${eo(P(T,a+.6,a+1.2))};background:linear-gradient(120deg,#F1DDB7,#D7B67F 55%,#EED7AB);box-shadow:0 16px 46px rgba(215,182,127,.35);display:flex;align-items:center;justify-content:center;gap:18px">
+   <span style="font:800 30px Manrope;letter-spacing:.14em;color:#1D1A16;text-transform:uppercase">Записаться на приём</span><svg width="30" height="30" viewBox="0 0 30 30"><path d="M6 15h17M16 8l7 7-7 7" stroke="#1D1A16" stroke-width="2.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
+   <div style="position:absolute;top:0;bottom:0;width:120px;left:${-160+1100*fr((T-a-1.2)/1.8)}px;transform:skewX(-20deg);background:linear-gradient(90deg,rgba(255,255,255,0),rgba(255,255,255,.6),rgba(255,255,255,0))"></div></div></div>`}}
+ if(T<SC[8][0]-.05)h+=subs(T);else if(T>=SC[8][0])h+=subs(T).replace('top:1430px','top:1470px');
+ document.getElementById('ov').innerHTML=h};
+</script></body></html>
